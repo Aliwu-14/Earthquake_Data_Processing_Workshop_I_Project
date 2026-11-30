@@ -67,3 +67,34 @@ node test_filter_logic.js
 - 板块归属复用既有立体图算法：点在 PB2002 多边形内则归该板块，否则按经纬度平面最近归属（不是大地线距离）。
 - 悬停日期来自 `Date_parsed` 的 UTC 日期部分；时间使用目录 `Time` 字段原文。源数据中 `Date_parsed` 绝大多数为 UTC 午夜，本图不把日期与时间拼成未经证实的精确发震时刻。
 - 研究范围是经纬度矩形，因此会包含日本、菲律宾等周边事件，与按 `Country==CN` 得到的 358 条不是同一口径。
+
+## 1965–2026 更新版（官方 B 部分目录）
+
+在保留上方 1965–2016 原交付的前提下，可用同一生成器另写一套 **1965–2026** 离线 HTML。这一版**不会覆盖**原文件名。
+
+新文件：
+
+- `07_china_region_hypocenter_3d_1965_2026.html` — 独立离线 HTML
+- `07_china_region_hypocenter_3d_1965_2026.ipynb` — 只重建 2026 版的短笔记本
+- `07_china_region_hypocenter_3d_1965_2026_counts.json` — 本次计数与投影参数
+- `07_china_region_hypocenter_3d_1965_2026_delivery.zip` — 含新 HTML、计数、本 README 与重建脚本/笔记本
+
+### 数据
+
+只使用课程规定图同一套官方 B 部分目录 `latest_cleaned.csv`（USGS M≥5.5 构造地震，1965–2026）。按与原图相同的矩形 70–145°E、10–60°N 用坐标筛选，**不按国家代码筛选**，也**不把**课程 1965–2016 主样本 `07_earthquake_analysis_sample.csv` 与后来的 USGS 记录拼在一起。因 ISC-GEM 等修订，两套目录在 1965–2016 重叠时段的事件并不相同。
+
+目录对外标注的截止时刻为 **2026-11-18T06:38:21Z**（北京时间 / 珀斯时间 14:38:21）。2026 年是不完整年：全部 2026 年行已带 `is_partial_year`，页面年份筛选、标题和脚注都会标明，当年计数不可与完整年直接比较。
+
+悬停时刻取自目录 `time` 字段（USGS UTC 原点时间），不是推算或补全的时间。缺失深度的事件不进入本图；缺失震级（如有）显示为缺失，不会写成 0。
+
+### 复现（只生成 2026 版）
+
+```text
+python build_china_region_hypocenter_3d.py \
+  --catalog /path/to/latest_cleaned.csv \
+  --out-prefix 07_china_region_hypocenter_3d_1965_2026
+```
+
+或打开并运行 `07_china_region_hypocenter_3d_1965_2026.ipynb`。不要对旧文件名使用 `--force`。不带参数运行原命令，行为与 1965–2016 交付相同。官方 B 部分目录若未改 `--out-prefix`，生成器会拒绝写入默认文件名。
+
+可视化逻辑（矩形范围、浅/中/深分级、地图图层、离线 Plotly、年份/震级/深度筛选）与 1965–2016 版相同。

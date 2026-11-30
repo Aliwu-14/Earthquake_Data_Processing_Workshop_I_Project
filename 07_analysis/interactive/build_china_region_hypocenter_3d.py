@@ -3,11 +3,16 @@
 """生成中国及周边区域独立离线 HTML 三维震源图。
 
 只读取已有本地数据，不改写源文件或既有图表。可被同目录笔记本按步骤调用。
+
+默认仍读取课程 1965–2016 主样本并写入 07_china_region_hypocenter_3d.html。
+若要生成 1965–2026 官方 B 部分目录版本，请同时指定 --catalog 与
+--out-prefix 07_china_region_hypocenter_3d_1965_2026，以免覆盖原交付文件。
 """
 
 from __future__ import annotations
 
 import argparse
+import re
 import hashlib
 import json
 import math
@@ -69,6 +74,12 @@ FONT_STACK = (
     "Microsoft YaHei, PingFang SC, WenQuanYi Micro Hei, Noto Sans, sans-serif"
 )
 CST = timezone(timedelta(hours=8), name="CST")
+DEFAULT_OUT_PREFIX = "07_china_region_hypocenter_3d"
+COURSE_SAMPLE_KIND = "course_sample"
+OFFICIAL_B_KIND = "official_b"
+# 官方 B 部分目录对外标注的截止时刻（不是最后一条事件的发震时刻）。
+OFFICIAL_B_CUTOFF_UTC = "2026-11-18T06:38:21Z"
+OFFICIAL_B_CUTOFF_CST = "2026-11-18 14:38:21（北京时间 / 珀斯时间，UTC+8）"
 
 PLATE_CN = {
     "Africa": "非洲板块",
@@ -364,6 +375,146 @@ def load_sample(sample_path: Path) -> tuple[pd.DataFrame, dict]:
     return df, stats
 
 
+def detect_catalog_kind(df: pd.DataFrame) -> str:
+    cols = set(df.columns)
+    if "Date_parsed" in cols and (
+        "flag_possible_duplicate" in cols or "is_earthquake" in cols or "in_china" in cols
+    ):
+        return COURSE_SAMPLE_KIND
+    if "is_partial_year" in cols and ("time" in cols or "event_time" in cols):
+        return OFFICIAL_B_KIND
+    raise ValueError(
+        "无法识别目录格式：既不是课程 1965–2016 主样本，也不是官方 B 部分 latest_cleaned。"
+    )
+
+
+def _ensure_capitalized_coords(df: pd.DataFrame) -> pd.DataFrame:
+    """若只有小写 USGS 列名，则补齐生成器使用的 Latitude/Longitude/Depth/Magnitude。不把缺失填成 0。"""
+    out = df
+    mapping = (
+        ("latitude", "Latitude"),
+        ("longitude", "Longitude"),
+        ("depth", "Depth"),
+        ("mag", "Magnitude"),
+    )
+    for src, dst in mapping:
+        if dst not in out.columns and src in out.columns:
+            out[dst] = out[src]
+    return out
+
+
+def _parse_official_event_time(df: pd.DataFrame) -> pd.Series:
+    """优先解析 USGS `time`（ISO8601，含 Z）。
+
+    `event_time` 在部分行没有小数秒，pandas 按多数行推断格式时会把这些行解析失败；
+    因此不以 event_time 为第一来源。两种字段都失败时保持 NaT，不编造时刻。
+    """
+    parsed = pd.Series(pd.NaT, index=df.index, dtype="datetime64[ns, UTC]")
+    if "time" in df.columns:
+        parsed = pd.to_datetime(df["time"], utc=True, errors="coerce")
+    if parsed.isna().any() and "event_time" in df.columns:
+        fallback = pd.to_datetime(
+            df["event_time"], utc=True, errors="coerce", format="mixed"
+        )
+        parsed = parsed.where(parsed.notna(), fallback)
+    return parsed
+
+
+def _hover_time_from_usgs_time(value) -> str:
+    """从目录 `time` 原文取出时分秒，并标明 UTC。不补全缺失的小数位，不编造时刻。"""
+    if value is None or (isinstance(value, float) and math.isnan(value)) or pd.isna(value):
+        return ""
+    s = str(value).strip()
+    if not s or s.lower() in {"nan", "nat", "none"}:
+        return ""
+    if "T" in s:
+        tail = s.split("T", 1)[1]
+        if tail.endswith("Z"):
+            return tail[:-1] + " UTC"
+        return tail
+    return s
+
+
+def load_official_b_catalog(sample_path: Path) -> tuple[pd.DataFrame, dict]:
+    """读取官方 B 部分 latest_cleaned（USGS M≥5.5，1965–2026）。不与课程主样本拼接。"""
+    raw = Path(sample_path).read_bytes()
+    df = pd.read_csv(sample_path)
+    df = _ensure_capitalized_coords(df)
+    n0 = len(df)
+    df["event_time_parsed"] = _parse_official_event_time(df)
+    for col in ("is_partial_year", "is_negative_depth", "is_zero_depth", "is_m7_plus"):
+        if col in df.columns:
+            df[col] = coerce_bool(df[col])
+    if "year" not in df.columns:
+        df["year"] = df["event_time_parsed"].dt.year
+    n_year_mismatch = 0
+    if "year" in df.columns:
+        comparable = df["event_time_parsed"].notna() & df["year"].notna()
+        n_year_mismatch = int(
+            (df.loc[comparable, "event_time_parsed"].dt.year != df.loc[comparable, "year"]).sum()
+        )
+    midnight = (
+        df["event_time_parsed"].notna()
+        & (df["event_time_parsed"].dt.hour == 0)
+        & (df["event_time_parsed"].dt.minute == 0)
+        & (df["event_time_parsed"].dt.second == 0)
+        & (df["event_time_parsed"].dt.microsecond == 0)
+    )
+    partial_years = []
+    if "is_partial_year" in df.columns:
+        partial_years = sorted(
+            {int(y) for y in df.loc[df["is_partial_year"], "year"].dropna().unique()}
+        )
+    stats = {
+        "catalog_kind": OFFICIAL_B_KIND,
+        "sample_path": str(Path(sample_path).resolve()),
+        "sample_sha256": hashlib.sha256(raw).hexdigest(),
+        "sample_bytes": len(raw),
+        "n_main_sample": int(n0),
+        "n_date_parse_fail": int(df["event_time_parsed"].isna().sum()),
+        "n_coord_invalid": int(df["Latitude"].isna().sum() + df["Longitude"].isna().sum()),
+        "n_global_missing_depth": int(df["Depth"].isna().sum()),
+        "n_global_missing_magnitude": int(df["Magnitude"].isna().sum()),
+        "n_global_depth_negative_flag": int(df["is_negative_depth"].sum())
+        if "is_negative_depth" in df.columns
+        else int((df["Depth"] < 0).sum()),
+        "n_global_possible_duplicate": 0,
+        "date_min": None
+        if df["event_time_parsed"].isna().all()
+        else str(df["event_time_parsed"].min()),
+        "date_max": None
+        if df["event_time_parsed"].isna().all()
+        else str(df["event_time_parsed"].max()),
+        "n_date_parsed_midnight_utc": int(midnight.sum()),
+        "n_is_partial_year": int(df["is_partial_year"].sum()) if "is_partial_year" in df.columns else 0,
+        "partial_years": partial_years,
+        "catalog_cutoff_utc": OFFICIAL_B_CUTOFF_UTC,
+        "catalog_cutoff_cst": OFFICIAL_B_CUTOFF_CST,
+        "n_type_earthquake": int((df["Type"] == "Earthquake").sum()) if "Type" in df.columns else None,
+        "n_year_2026_global": int((df["year"] == 2026).sum()) if "year" in df.columns else 0,
+        "n_year_mismatch_vs_time": n_year_mismatch,
+        "overlap_note": (
+            "未与课程主样本 07_earthquake_analysis_sample.csv 拼接。"
+            "因 ISC-GEM 等修订，本目录 1965–2016 时段的事件与课程主样本并不相同，不能把两套目录直接拼在一起。"
+        ),
+    }
+    return df, stats
+
+
+def load_catalog(sample_path: Path, kind: str | None = None) -> tuple[pd.DataFrame, dict]:
+    """按目录格式分派读取。默认课程主样本路径仍走 load_sample。"""
+    peek = pd.read_csv(sample_path, nrows=0)
+    if kind is None:
+        kind = detect_catalog_kind(peek)
+    if kind == COURSE_SAMPLE_KIND:
+        df, stats = load_sample(sample_path)
+        stats["catalog_kind"] = COURSE_SAMPLE_KIND
+        return df, stats
+    if kind == OFFICIAL_B_KIND:
+        return load_official_b_catalog(sample_path)
+    raise ValueError(f"未知目录类型: {kind}")
+
+
 def filter_region(df: pd.DataFrame, global_stats: dict) -> tuple[pd.DataFrame, dict]:
     """按矩形范围筛选；不按 Country；缺失深度排除；疑似重复保留。"""
     valid = (
@@ -381,11 +532,25 @@ def filter_region(df: pd.DataFrame, global_stats: dict) -> tuple[pd.DataFrame, d
     region = df.loc[in_box].copy()
     missing_depth = region["Depth"].isna()
     kept = region.loc[~missing_depth].copy()
-    kept["year"] = kept["Date_parsed"].dt.year.astype("Int64")
     kept["depth_class"] = kept["Depth"].map(depth_class)
-    # 悬停日期：只用 Date_parsed 的日期部分（ISO），时间用目录 Time 原文
-    kept["hover_date"] = kept["Date_parsed"].dt.strftime("%Y-%m-%d")
-    kept["hover_time"] = kept["Time"].astype(str).fillna("")
+    kind = global_stats.get("catalog_kind", COURSE_SAMPLE_KIND)
+    if kind == OFFICIAL_B_KIND:
+        # 年份用目录 year 字段；悬停时刻用 USGS time 原文，不编造、不补全。
+        if "year" in kept.columns:
+            kept["year"] = kept["year"].astype("Int64")
+        else:
+            kept["year"] = kept["event_time_parsed"].dt.year.astype("Int64")
+        kept["hover_date"] = kept["event_time_parsed"].dt.strftime("%Y-%m-%d")
+        if "time" in kept.columns:
+            kept["hover_time"] = kept["time"].map(_hover_time_from_usgs_time)
+        else:
+            kept["hover_time"] = kept["event_time_parsed"].dt.strftime("%H:%M:%S.%f UTC")
+            kept.loc[kept["event_time_parsed"].isna(), "hover_time"] = ""
+    else:
+        kept["year"] = kept["Date_parsed"].dt.year.astype("Int64")
+        # 悬停日期：只用 Date_parsed 的日期部分（ISO），时间用目录 Time 原文
+        kept["hover_date"] = kept["Date_parsed"].dt.strftime("%Y-%m-%d")
+        kept["hover_time"] = kept["Time"].astype(str).fillna("")
 
     stats = {
         "lon_min": LON_MIN,
@@ -411,6 +576,12 @@ def filter_region(df: pd.DataFrame, global_stats: dict) -> tuple[pd.DataFrame, d
         "year_max": int(kept["year"].max()) if len(kept) and kept["year"].notna().any() else None,
         "n_in_china_flag_in_region": int(kept["in_china"].sum()) if "in_china" in kept else None,
     }
+    if kind == OFFICIAL_B_KIND:
+        stats["n_region_2026"] = int((kept["year"] == 2026).sum())
+        stats["n_region_is_partial_year"] = (
+            int(kept["is_partial_year"].sum()) if "is_partial_year" in kept.columns else 0
+        )
+        stats["n_region_missing_magnitude"] = int(kept["Magnitude"].isna().sum())
     stats.update({k: global_stats[k] for k in global_stats})
     return kept, stats
 
@@ -1064,6 +1235,16 @@ def events_payload(df: pd.DataFrame) -> dict:
     def rnd(series, nd):
         return [round(float(v), nd) for v in series]
 
+    def rnd_mag(series, nd):
+        # 缺失震级保持 null，绝不写成 0。
+        out = []
+        for v in series:
+            if v is None or pd.isna(v):
+                out.append(None)
+            else:
+                out.append(round(float(v), nd))
+        return out
+
     return {
         "x": rnd(df["x_km"], 3),
         "y": rnd(df["y_km"], 3),
@@ -1071,7 +1252,7 @@ def events_payload(df: pd.DataFrame) -> dict:
         "lon": rnd(df["Longitude"], 4),
         "lat": rnd(df["Latitude"], 4),
         "depth": rnd(df["Depth"], 2),
-        "mag": rnd(df["Magnitude"], 2),
+        "mag": rnd_mag(df["Magnitude"], 2),
         "year": [int(v) for v in df["year"]],
         "date": list(df["hover_date"].astype(str)),
         "time": list(df["hover_time"].astype(str)),
@@ -1079,8 +1260,51 @@ def events_payload(df: pd.DataFrame) -> dict:
     }
 
 
+def ui_copy_for(stats: dict) -> dict:
+    """页面文案。课程主样本返回空字典，沿用模板里已有的 1965–2016 表述。"""
+    kind = stats.get("catalog_kind", COURSE_SAMPLE_KIND)
+    if kind != OFFICIAL_B_KIND:
+        return {}
+    y0, y1 = int(stats["year_min"]), int(stats["year_max"])
+    cutoff = stats.get("catalog_cutoff_utc", OFFICIAL_B_CUTOFF_UTC)
+    cutoff_cst = stats.get("catalog_cutoff_cst", OFFICIAL_B_CUTOFF_CST)
+    n2026_g = stats.get("n_year_2026_global")
+    n2026_r = stats.get("n_region_2026")
+    return {
+        "document_title": f"中国及周边三维震源分布（{y0}–{y1}，官方 B 部分目录）",
+        "subtitle": (
+            f"官方 B 部分 USGS 目录（M≥5.5）· {y0}–{y1} 年"
+            f"（2026 年为不完整年，目录截止 {cutoff}，{cutoff_cst}）"
+            "· 按坐标选取 70–145°E、10–60°N（不按国家代码筛选）· 真实震源深度向下延伸"
+        ),
+        "partial_year_note": (
+            "2026 年为不完整年：目录中全部 2026 年事件已标记 is_partial_year"
+            + (f"（全球 {n2026_g} 条，本图矩形内 {n2026_r} 条）" if n2026_g is not None else "")
+            + f"。目录截止 {cutoff}，即 {cutoff_cst}。"
+            "当年计数不可与完整年直接比较。"
+        ),
+        "hover_date_parenthetical": "USGS UTC 日期",
+        "hover_time_parenthetical": "目录 time 字段，USGS UTC",
+        "hover_li": (
+            "悬停显示 USGS UTC 日期与发震时刻、经纬度、深度、震级和 PB2002 板块归属。"
+            "时刻取自目录 time 字段（USGS 原点时间），不是推算或补全的时间。"
+        ),
+        "data_source_li": (
+            "地震：课程规定图所用官方 B 部分目录 latest_cleaned.csv（USGS M≥5.5 构造地震，"
+            f"{y0}–{y1}，目录截止 {cutoff}，{cutoff_cst}）。"
+            "2026 年为不完整年。未与课程 1965–2016 主样本拼接。"
+            "因 ISC-GEM 等修订，两套目录在 1965–2016 重叠时段的事件并不相同。"
+        ),
+        "region_li": (
+            "范围按经纬度矩形裁切，包含中国及周边构造区，因此会纳入日本、菲律宾等地的事件。"
+            "本目录无 in_china / Country 标记，未按国家代码筛选。"
+        ),
+    }
+
+
 def build_payload(df: pd.DataFrame, layers: dict, stats: dict, layer_stats: dict, assign_stats: dict) -> dict:
     scene = scene_from_events(df, layers)
+    kind = stats.get("catalog_kind", COURSE_SAMPLE_KIND)
     meta = {
         "title": "中国及周边三维震源分布",
         "built_at": now_cst_label(),
@@ -1093,6 +1317,11 @@ def build_payload(df: pd.DataFrame, layers: dict, stats: dict, layer_stats: dict
         "n_region_possible_duplicate_kept": stats["n_region_possible_duplicate_kept"],
         "sample_sha256": stats["sample_sha256"],
         "projection": "球面方位等距投影，中心 107.5°E、35°N，R=6371 km",
+        "catalog_kind": kind,
+        "partial_years": list(stats.get("partial_years") or []),
+        "catalog_cutoff_utc": stats.get("catalog_cutoff_utc"),
+        "catalog_cutoff_cst": stats.get("catalog_cutoff_cst"),
+        "ui": ui_copy_for(stats),
     }
     return {
         "meta": meta,
@@ -1128,6 +1357,15 @@ def get_plotly_js() -> str:
     )
 
 
+def _html_escape(s: str) -> str:
+    return (
+        s.replace("&", "&amp;")
+        .replace("<", "&lt;")
+        .replace(">", "&gt;")
+        .replace('"', "&quot;")
+    )
+
+
 def write_html(payload: dict, out_html: Path, force: bool = False) -> Path:
     here = Path(__file__).resolve().parent
     template = (here / "hypocenter_3d_template.html").read_text(encoding="utf-8")
@@ -1140,12 +1378,44 @@ def write_html(payload: dict, out_html: Path, force: bool = False) -> Path:
         .replace("__FILTER_JS__", filter_js)
         .replace("__DATA_JSON__", data_json)
     )
+    # 非默认文案时把标题、副标题和年份滑块范围直接写入 HTML。
+    ui = (payload.get("meta") or {}).get("ui") or {}
+    if ui.get("document_title"):
+        html = re.sub(
+            r"<title>.*?</title>",
+            "<title>" + _html_escape(ui["document_title"]) + "</title>",
+            html,
+            count=1,
+            flags=re.S,
+        )
+    if ui.get("subtitle"):
+        html = re.sub(
+            r'(<p class="sub">).*?(</p>)',
+            r"\1" + _html_escape(ui["subtitle"]) + r"\2",
+            html,
+            count=1,
+            flags=re.S,
+        )
+    filters = payload.get("filters") or {}
+    if "year_min" in filters and "year_max" in filters:
+        y0, y1 = int(filters["year_min"]), int(filters["year_max"])
+        html = html.replace(
+            '<label>起 <input type="range" id="year-min" min="1965" max="2016" step="1"></label>',
+            f'<label>起 <input type="range" id="year-min" min="{y0}" max="{y1}" step="1"></label>',
+            1,
+        )
+        html = html.replace(
+            '<label>止 <input type="range" id="year-max" min="1965" max="2016" step="1"></label>',
+            f'<label>止 <input type="range" id="year-max" min="{y0}" max="{y1}" step="1"></label>',
+            1,
+        )
     out_html = Path(out_html)
     if out_html.exists() and not force:
         raise FileExistsError(f"已存在 {out_html}，拒绝覆盖。需要时传入 force=True。")
     out_html.parent.mkdir(parents=True, exist_ok=True)
     out_html.write_text(html, encoding="utf-8")
     return out_html
+
 
 
 def write_counts_sidecar(payload: dict, out_json: Path, force: bool = False) -> Path:
@@ -1188,14 +1458,29 @@ def safe_write_text(path: Path, text: str, force: bool = False) -> Path:
     return path
 
 
-def build_all(start: Path | None = None, out_dir: Path | None = None, force: bool = False) -> dict:
+def build_all(
+    start: Path | None = None,
+    out_dir: Path | None = None,
+    force: bool = False,
+    catalog: Path | None = None,
+    out_prefix: str | None = None,
+) -> dict:
     paths = find_paths(start)
     out_dir = Path(out_dir) if out_dir else paths["out_dir"]
     out_dir.mkdir(parents=True, exist_ok=True)
+    out_prefix = out_prefix or DEFAULT_OUT_PREFIX
+    catalog_path = Path(catalog).resolve() if catalog is not None else paths["sample"]
 
-    df, gstats = load_sample(paths["sample"])
+    df, gstats = load_catalog(catalog_path)
+    kind = gstats.get("catalog_kind", COURSE_SAMPLE_KIND)
+    if kind == OFFICIAL_B_KIND and out_prefix == DEFAULT_OUT_PREFIX:
+        raise ValueError(
+            "官方 B 部分目录不能写入默认的 1965–2016 文件名 "
+            f"{DEFAULT_OUT_PREFIX}.html。请指定 --out-prefix "
+            "07_china_region_hypocenter_3d_1965_2026。"
+        )
     print(
-        f"读取主样本: {gstats['n_main_sample']}  Date_parsed 失败: {gstats['n_date_parse_fail']}  "
+        f"读取目录[{kind}]: {gstats['n_main_sample']}  时间解析失败: {gstats['n_date_parse_fail']}  "
         f"缺失深度: {gstats['n_global_missing_depth']}"
     )
     region, stats = filter_region(df, gstats)
@@ -1213,13 +1498,21 @@ def build_all(start: Path | None = None, out_dir: Path | None = None, force: boo
     ].copy()
     assigned_all, assign_all_stats = assign_plates(spatial, plates)
     table_all = plate_count_table(assigned_all)
-    cmp = compare_plate_counts(table_all, paths.get("counts_csv"))
+    if kind == COURSE_SAMPLE_KIND:
+        cmp = compare_plate_counts(table_all, paths.get("counts_csv"))
+    else:
+        cmp = {
+            "compared": False,
+            "reason": "官方 B 部分目录与课程 1965–2016 板块计数表不是同一套事件，不做条数对照。",
+        }
     assign_all_stats["compare_existing_counts"] = cmp
     if cmp.get("compared"):
         print(
             f"与既有板块计数表对照: 不匹配板块数={cmp['n_mismatch_plates']} "
             f"新合计={cmp['sum_new']} 旧合计={cmp['sum_prev']}"
         )
+    elif cmp.get("reason"):
+        print(cmp["reason"])
 
     # 区域事件的归属
     region = region.merge(
@@ -1244,8 +1537,8 @@ def build_all(start: Path | None = None, out_dir: Path | None = None, force: boo
     layers, layer_stats = load_all_layers(paths)
     payload = build_payload(region, layers, stats, layer_stats, assign_region)
 
-    html_path = out_dir / "07_china_region_hypocenter_3d.html"
-    counts_path = out_dir / "07_china_region_hypocenter_3d_counts.json"
+    html_path = out_dir / f"{out_prefix}.html"
+    counts_path = out_dir / f"{out_prefix}_counts.json"
     write_html(payload, html_path, force=force)
     write_counts_sidecar(payload, counts_path, force=force)
     print("写入", html_path, "bytes", html_path.stat().st_size)
@@ -1265,9 +1558,30 @@ def main(argv=None):
     p = argparse.ArgumentParser(description="生成中国及周边独立离线 HTML 三维震源图")
     p.add_argument("--start", type=Path, default=None, help="路径搜索起点")
     p.add_argument("--out-dir", type=Path, default=None)
+    p.add_argument(
+        "--catalog",
+        type=Path,
+        default=None,
+        help="地震目录 CSV。默认仍为课程 1965–2016 主样本 07_earthquake_analysis_sample.csv。",
+    )
+    p.add_argument(
+        "--out-prefix",
+        type=str,
+        default=None,
+        help=(
+            "输出文件前缀。默认 07_china_region_hypocenter_3d（1965–2016 交付名）。"
+            "官方 B 部分 1965–2026 目录请使用 07_china_region_hypocenter_3d_1965_2026。"
+        ),
+    )
     p.add_argument("--force", action="store_true", help="允许覆盖已有同名 HTML/计数 JSON")
     args = p.parse_args(argv)
-    build_all(start=args.start, out_dir=args.out_dir, force=args.force)
+    build_all(
+        start=args.start,
+        out_dir=args.out_dir,
+        force=args.force,
+        catalog=args.catalog,
+        out_prefix=args.out_prefix,
+    )
 
 
 if __name__ == "__main__":

@@ -188,6 +188,13 @@
       pointer-events: none;
     }
     .empty-msg.show { display: block; }
+    #year-incomplete-note {
+      color: #ffe9a8;
+      border-left: 3px solid var(--gold-dim);
+      padding-left: 8px;
+      margin-top: 8px;
+    }
+    #year-incomplete-note[hidden] { display: none; }
     @media (max-width: 960px) {
       .layout {
         grid-template-columns: 1fr;
@@ -232,6 +239,7 @@
         <label>止 <input type="range" id="year-max" min="1965" max="2016" step="1"></label>
       </div>
       <div class="range-vals" id="year-label"></div>
+      <p class="note" id="year-incomplete-note" hidden></p>
 
       <h2 class="sec">震级</h2>
       <div class="pair">
@@ -272,12 +280,12 @@
     <ul>
       <li>在图中拖动可旋转，滚轮缩放，Shift+拖动可平移（以浏览器中 Plotly 3D 的实际交互为准）。</li>
       <li>点的大小表示震级，颜色表示深度；色标范围固定，筛选不会改变同一深度的颜色。</li>
-      <li>悬停显示目录日期、目录 Time 字段原文、经纬度、深度、震级和 PB2002 板块归属。源数据中 <code>Date_parsed</code> 绝大多数为 UTC 午夜，本图不把日期与时间拼成未经证实的精确发震时刻。</li>
+      <li id="note-hover">悬停显示目录日期、目录 Time 字段原文、经纬度、深度、震级和 PB2002 板块归属。源数据中 <code>Date_parsed</code> 绝大多数为 UTC 午夜，本图不把日期与时间拼成未经证实的精确发震时刻。</li>
       <li>本文件已内嵌全部数据与脚本，可用 <code>file://</code> 离线打开，不需要网络、地图密钥或外部字体。中文显示依赖本机已安装的中文字体（如 Noto Sans CJK SC、微软雅黑、苹方）。三维图需要浏览器支持 WebGL。</li>
     </ul>
     <h2>数据来源</h2>
     <ul>
-      <li>地震：项目本地主样本（精细清洗后的构造地震，1965–2016，震级约 5.5–9.1）。未混入 USGS 目录或中国官方目录。</li>
+      <li id="note-data-source">地震：项目本地主样本（精细清洗后的构造地震，1965–2016，震级约 5.5–9.1）。未混入 USGS 目录或中国官方目录。</li>
       <li>板块边界与板块归属底图：Bird (2003) PB2002（Bird, P., 2003, An updated digital model of plate boundaries, G-Cubed）。</li>
       <li>海岸线与国界：Natural Earth 50m，公有领域。</li>
       <li>中国活动地块与断层：GMT 中文社区 china-geospatial-data v0.4.0（https://github.com/gmt-china/china-geospatial-data）。一级、推断一级与二级地块均为边界线；断层仅供显示。</li>
@@ -287,7 +295,7 @@
       <li>水平坐标采用球面方位等距投影（Azimuthal Equidistant），地球半径 6371 km，投影中心 107.5°E、35°N，单位为公里。自投影中心出发的距离在球面上是准确的；离开中心越远，面积、方位和横距畸变越大。本区跨约 75° 经度、50° 纬度，边缘畸变不可忽略，不能把图上任意两点的直尺距离都当成精确大地线长。</li>
       <li>默认水平与垂直使用同一物理比例（1 km = 1 km）。深度夸大 5 倍时，只拉伸显示比例，轴向刻度仍是真实深度；请始终查看顶部比例说明，避免把夸大后的倾斜结构误认为真实倾角。</li>
       <li>深度轴向下为深。地表图层画在 z = 0，断层线不是地下断层面。中国活动地块边界不是闭合行政区，也未当作面域填充。</li>
-      <li>范围按经纬度矩形裁切，包含中国及周边构造区，因此会纳入日本、菲律宾等地的事件；这与按 <code>Country==CN</code> 得到的 358 条不是同一口径。</li>
+      <li id="note-region">范围按经纬度矩形裁切，包含中国及周边构造区，因此会纳入日本、菲律宾等地的事件；这与按 <code>Country==CN</code> 得到的 358 条不是同一口径。</li>
       <li>缺失深度的事件不进入本图；疑似重复记录按既有约定保留。板块归属沿用既有立体图的算法：点在 PB2002 多边形内则归该板块，落在边界或缝隙则归最近板块（距离在经纬度平面上计算，不是大地线）。</li>
       <li>地图线仅作显示，使用了抽稀容差，没有改写原始文件。定位请以源坐标为准。</li>
     </ul>
@@ -350,8 +358,63 @@
 
   function syncFilterLabels() {
     var f = currentFilters();
-    document.getElementById('year-label').textContent = f.yearMin + '–' + f.yearMax + ' 年';
+    var t = f.yearMin + '–' + f.yearMax + ' 年';
+    var partials = (DATA.meta && DATA.meta.partial_years) || [];
+    var hit = partials.filter(function (y) { return y >= f.yearMin && y <= f.yearMax; });
+    if (hit.length) t += '（' + hit.join('、') + ' 年为不完整年）';
+    document.getElementById('year-label').textContent = t;
     document.getElementById('mag-label').textContent = 'M ' + f.magMin.toFixed(1) + '–' + f.magMax.toFixed(1);
+  }
+
+  function uiCopy() {
+    return (DATA.meta && DATA.meta.ui) ? DATA.meta.ui : {};
+  }
+
+  function applyUiCopy() {
+    var ui = uiCopy();
+    if (ui.document_title) document.title = ui.document_title;
+    if (ui.subtitle) {
+      var sub = document.querySelector('header .sub');
+      if (sub) sub.textContent = ui.subtitle;
+    }
+    if (ui.hover_li) {
+      var el = document.getElementById('note-hover');
+      if (el) el.textContent = ui.hover_li;
+    }
+    if (ui.data_source_li) {
+      var el2 = document.getElementById('note-data-source');
+      if (el2) el2.textContent = ui.data_source_li;
+    }
+    if (ui.region_li) {
+      var el3 = document.getElementById('note-region');
+      if (el3) el3.textContent = ui.region_li;
+    }
+    var note = document.getElementById('year-incomplete-note');
+    if (note) {
+      if (ui.partial_year_note) {
+        note.textContent = ui.partial_year_note;
+        note.hidden = false;
+      } else {
+        note.textContent = '';
+        note.hidden = true;
+      }
+    }
+  }
+
+  function hoverTemplate() {
+    var ui = uiCopy();
+    var dpar = ui.hover_date_parenthetical || '目录日期';
+    var tpar = ui.hover_time_parenthetical || '目录 Time 原文';
+    return (
+      '日期：%{customdata[0]}（' + dpar + '）<br>' +
+      '时间：%{customdata[1]}（' + tpar + '）<br>' +
+      '经度：%{customdata[2]:.3f}°<br>' +
+      '纬度：%{customdata[3]:.3f}°<br>' +
+      '深度：%{customdata[4]:.1f} km<br>' +
+      '震级：M %{customdata[5]:.2f}<br>' +
+      'PB2002 板块：%{customdata[6]}' +
+      '<extra></extra>'
+    );
   }
 
   function scaleText() {
@@ -471,15 +534,7 @@
       type: 'scatter3d',
       name: '震源',
       mode: 'markers',
-      hovertemplate:
-        '日期：%{customdata[0]}（目录日期）<br>' +
-        '时间：%{customdata[1]}（目录 Time 原文）<br>' +
-        '经度：%{customdata[2]:.3f}°<br>' +
-        '纬度：%{customdata[3]:.3f}°<br>' +
-        '深度：%{customdata[4]:.1f} km<br>' +
-        '震级：M %{customdata[5]:.2f}<br>' +
-        'PB2002 板块：%{customdata[6]}' +
-        '<extra></extra>',
+      hovertemplate: hoverTemplate(),
     };
     var style = eventStyle(sub);
     ev.x = style.x[0]; ev.y = style.y[0]; ev.z = style.z[0];
@@ -601,6 +656,7 @@
     document.getElementById('btn-scale-5').addEventListener('click', function () { setExag(5); });
     document.getElementById('btn-reset-filter').addEventListener('click', resetFilters);
     document.getElementById('scale-banner').textContent = scaleText();
+    applyUiCopy();
     syncFilterLabels();
     var meta = DATA.meta || {};
     document.getElementById('build-meta').textContent =

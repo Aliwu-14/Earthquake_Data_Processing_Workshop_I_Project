@@ -1,0 +1,77 @@
+{
+  "ok": true,
+  "checks": {
+    "main_counts_match": true,
+    "hold_counts_match": true,
+    "hold_year_2025": true,
+    "hold_year_2026": true,
+    "types_all_earthquake": true,
+    "mag_at_least_5_5": true,
+    "no_missing_depth_catalogs": true,
+    "no_missing_depth_supervised": true,
+    "no_missing_distance": true,
+    "supervised_covers_union": true,
+    "overlap_main_all_shallow": true,
+    "overlap_hold_all_shallow": true
+  },
+  "main_counts": {
+    "all": 28044,
+    "china_rectangle": 4220,
+    "pacific": 2188,
+    "overlap": 74,
+    "union": 6334
+  },
+  "hold_counts": {
+    "all": 949,
+    "china_rectangle": 129,
+    "pacific": 62,
+    "overlap": 1,
+    "union": 190
+  },
+  "hold_years": {
+    "2025": 514,
+    "2026": 435
+  },
+  "n_negative_depth_main_catalog_all": 6,
+  "n_negative_depth_hold_catalog_all": 0,
+  "negative_depth_ids_main_catalog_all": [
+    "ak9934vdehk5",
+    "ak9996r8tfqa",
+    "ci3031111",
+    "ci3043549",
+    "hv19743383",
+    "nc95459"
+  ],
+  "union_negative_depth_events": [
+    {
+      "id": "hv19743383",
+      "depth": -0.669,
+      "year": 1974,
+      "in_china_rectangle": false,
+      "in_pacific": true,
+      "mag": 5.51
+    },
+    {
+      "id": "ak9996r8tfqa",
+      "depth": -3.0,
+      "year": 1999,
+      "in_china_rectangle": false,
+      "in_pacific": true,
+      "mag": 5.6
+    }
+  ],
+  "overlap_hold_events": [
+    {
+      "id": "us7000twg9",
+      "depth": 29.0,
+      "place": "144 km SE of Hasaki, Japan",
+      "latitude": 34.9677,
+      "longitude": 142.1175,
+      "mag": 6.1
+    }
+  ],
+  "distance_source": "/workspace/09_depth_source/tables/supervised_union.csv",
+  "distance_definition": "Reused dist_to_plate_boundary_km from the mid/deep supervised table; great-circle distance to PB2002 boundaries densified at ~2 km (meta: /workspace/09_depth_source/tables/pb2002_boundary_xyz_meta.json).",
+  "holdout_endtime": "2026-11-26T07:43:30Z",
+  "year_2026_incomplete": true
+}

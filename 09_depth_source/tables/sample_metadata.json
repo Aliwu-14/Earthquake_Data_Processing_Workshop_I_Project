@@ -1,0 +1,93 @@
+{
+  "role": "supplementary mid/deep-focus classification; not occurrence-rate forecasting",
+  "target": "y = 1 if depth >= 70 km, else 0; missing depth excluded, not imputed; negative depth kept as y=0",
+  "main_catalog": "Rebuilt USGS 1965-2024 M>=5.5 earthquakes (eventtype=earthquake) from local four windows; IDs and region flags cross-checked against usgs2024_event_membership.csv",
+  "holdout": "Official 2025-2026 pull, endtime 2026-11-26T07:43:30Z, sha256 a73da903fdadc825acded6eab11ba2d506ffd81485fee50f863963e339be5d19",
+  "year_2026_incomplete": true,
+  "locked_1965_2024": {
+    "all": 28044,
+    "china_rectangle": 4220,
+    "pacific": 2188,
+    "overlap": 74,
+    "union": 6334
+  },
+  "holdout_2025_2026": {
+    "all": 949,
+    "china_rectangle": 129,
+    "pacific": 62,
+    "overlap": 1,
+    "union": 190
+  },
+  "main_notes": {
+    "counts": {
+      "all": 28044,
+      "china_rectangle": 4220,
+      "pacific": 2188,
+      "overlap": 74,
+      "union": 6334
+    },
+    "used_locked_membership_flags": false,
+    "recompute_mismatch": {
+      "china": 0,
+      "pacific": 0,
+      "membership": 0
+    },
+    "n_missing_depth": 0,
+    "n_negative_depth": 6,
+    "n_zero_depth": 7,
+    "overlap_n": 74,
+    "overlap_all_shallow": true,
+    "overlap_n_middeep": 0,
+    "union_negative_depth_ids": [
+      "ak9996r8tfqa",
+      "hv19743383"
+    ]
+  },
+  "holdout_notes": {
+    "sha256_ok": true,
+    "counts_match_previous": true,
+    "flag_mismatch": {
+      "china": 0,
+      "pacific": 0,
+      "union": 0,
+      "membership": 0
+    },
+    "n_missing_depth": 0,
+    "n_negative_depth": 0,
+    "overlap_n": 1,
+    "overlap_n_middeep": 0,
+    "overlap_events": [
+      {
+        "id": "us7000twg9",
+        "time_utc": "2026-11-06 10:39:27.869000+00:00",
+        "latitude": 34.9677,
+        "longitude": 142.1175,
+        "depth": 29.0,
+        "depth_class": "shallow",
+        "place": "144 km SE of Hasaki, Japan"
+      }
+    ]
+  },
+  "features": [
+    "lat",
+    "lon_sin",
+    "lon_cos",
+    "in_china_rectangle",
+    "in_pacific",
+    "in_overlap",
+    "dist_to_plate_boundary_km"
+  ],
+  "location_baseline_features": [
+    "lat",
+    "lon_sin",
+    "lon_cos"
+  ],
+  "n_union_supervised": 6524,
+  "n_missing_depth_dropped_union": 0,
+  "time_splits": {
+    "train": "[1965-01-01, 2009-01-01)",
+    "val": "[2009-01-01, 2017-01-01)",
+    "test": "[2017-01-01, 2023-01-01)",
+    "holdout": "[2023-01-01, 2026-11-26T07:43:30Z]"
+  }
+}

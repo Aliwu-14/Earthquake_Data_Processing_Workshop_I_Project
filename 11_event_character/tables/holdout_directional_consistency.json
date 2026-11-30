@@ -1,0 +1,52 @@
+[
+  {
+    "stat": "mag_median",
+    "main_china": 5.765,
+    "main_pacific": 5.78,
+    "main_diff_china_minus_pacific": -0.015000000000000568,
+    "hold_china": 5.7,
+    "hold_pacific": 5.7,
+    "hold_diff_china_minus_pacific": 0.0,
+    "same_sign": false
+  },
+  {
+    "stat": "depth_median",
+    "main_china": 32.2,
+    "main_pacific": 24.5,
+    "main_diff_china_minus_pacific": 7.700000000000003,
+    "hold_china": 22.788,
+    "hold_pacific": 10.7975,
+    "hold_diff_china_minus_pacific": 11.9905,
+    "same_sign": true
+  },
+  {
+    "stat": "dist_median_km",
+    "main_china": 103.70999656895171,
+    "main_pacific": 35.51966364202677,
+    "main_diff_china_minus_pacific": 68.19033292692494,
+    "hold_china": 109.15966032053922,
+    "hold_pacific": 30.990145968884267,
+    "hold_diff_china_minus_pacific": 78.16951435165495,
+    "same_sign": true
+  },
+  {
+    "stat": "middeep_rate",
+    "main_china": 0.1760663507109005,
+    "main_pacific": 0.10146252285191956,
+    "main_diff_china_minus_pacific": 0.07460382785898093,
+    "hold_china": 0.14728682170542637,
+    "hold_pacific": 0.03225806451612903,
+    "hold_diff_china_minus_pacific": 0.11502875718929734,
+    "same_sign": true
+  },
+  {
+    "stat": "b_mle_Mc55",
+    "main_china": 1.0061722959525872,
+    "main_pacific": 0.981527420572155,
+    "main_diff_china_minus_pacific": 0.02464487538043214,
+    "hold_china": 1.0140088355750148,
+    "hold_pacific": 1.2488987884045277,
+    "hold_diff_china_minus_pacific": -0.23488995282951297,
+    "same_sign": false
+  }
+]

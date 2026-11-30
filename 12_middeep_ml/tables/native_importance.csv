@@ -1,0 +1,37 @@
+model,feature,importance,source
+random_forest,lat,0.1275851206088298,native
+random_forest,lon_sin,0.1838078676310177,native
+random_forest,lon_cos,0.30497243451419853,native
+random_forest,in_china_rectangle,0.005595105325846772,native
+random_forest,in_pacific,0.005747686983983995,native
+random_forest,in_overlap,0.00010523635881327183,native
+random_forest,dist_to_plate_boundary_km,0.2531225220715428,native
+random_forest,PB2002_plate_Amur,0.027780805728757997,native
+random_forest,PB2002_plate_Burma,0.0006353638755531918,native
+random_forest,PB2002_plate_Eurasia,0.014803759760920545,native
+random_forest,PB2002_plate_India,0.004876233934305767,native
+random_forest,PB2002_plate_Mariana,0.007048939839852732,native
+random_forest,PB2002_plate_Okhotsk,0.008422172467763498,native
+random_forest,PB2002_plate_Okinawa,0.0030674155756139857,native
+random_forest,PB2002_plate_Pacific,0.006049531653347035,native
+random_forest,PB2002_plate_Philippine Sea,0.01658488143111338,native
+random_forest,PB2002_plate_Sunda,0.0036150082704671112,native
+random_forest,PB2002_plate_Yangtze,0.026179913968071847,native
+xgboost,lat,0.04243108630180359,native
+xgboost,lon_sin,0.05548001080751419,native
+xgboost,lon_cos,0.07302334159612656,native
+xgboost,in_china_rectangle,0.0,native
+xgboost,in_pacific,0.02891194447875023,native
+xgboost,in_overlap,0.016778290271759033,native
+xgboost,dist_to_plate_boundary_km,0.048931021243333817,native
+xgboost,PB2002_plate_Amur,0.015186166390776634,native
+xgboost,PB2002_plate_Burma,0.009619449265301228,native
+xgboost,PB2002_plate_Eurasia,0.15836623311042786,native
+xgboost,PB2002_plate_India,0.09393996000289917,native
+xgboost,PB2002_plate_Mariana,0.08433257788419724,native
+xgboost,PB2002_plate_Okhotsk,0.10252214968204498,native
+xgboost,PB2002_plate_Okinawa,0.05556366592645645,native
+xgboost,PB2002_plate_Pacific,0.0,native
+xgboost,PB2002_plate_Philippine Sea,0.05200233310461044,native
+xgboost,PB2002_plate_Sunda,0.04151501506567001,native
+xgboost,PB2002_plate_Yangtze,0.1213967502117157,native

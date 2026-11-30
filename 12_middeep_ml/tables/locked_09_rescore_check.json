@@ -1,0 +1,30 @@
+{
+  "rescore_vs_metrics_csv": {
+    "ok": true,
+    "n_compared": 80,
+    "max_abs_by_col": {
+      "brier": {
+        "max_abs": 0.0,
+        "ok": true
+      },
+      "relll_vs_const": {
+        "max_abs": 0.0,
+        "ok": true
+      },
+      "relll_vs_location": {
+        "max_abs": 0.0,
+        "ok": true
+      },
+      "pr_auc": {
+        "max_abs": 0.0,
+        "ok": true
+      },
+      "mean_predicted": {
+        "max_abs": 0.0,
+        "ok": true
+      }
+    }
+  },
+  "quote_vs_metrics_json": [],
+  "note": "Official 09 reference uses file values in metrics.json/csv. Quotes are rounded display of those files."
+}

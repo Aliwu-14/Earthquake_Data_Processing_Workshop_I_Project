@@ -1,0 +1,8 @@
+{
+  "step_km": 2.0,
+  "n_points": 134177,
+  "earth_radius_km": 6371.0,
+  "boundary_path": "/workspace/07_external/context/tectonicplates/PB2002_boundaries.shp",
+  "boundary_sha256": "798798ed9054aa749f4d46c97d31115c12fb57e830df44e49a09fab7c06bc010",
+  "definition": "Great-circle densify of PB2002_boundaries.shp at ~2 km; same definition as the rate-forecast feature."
+}

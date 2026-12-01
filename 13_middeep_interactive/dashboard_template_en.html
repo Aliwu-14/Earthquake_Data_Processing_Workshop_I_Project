@@ -1,0 +1,801 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Mid/deep classification explorer · XGBoost (+plate)</title>
+  <script>__PLOTLY_JS__</script>
+  <style>
+    :root {
+      --bg: #0E1116;
+      --card: #161B22;
+      --ink: #F4F6F8;
+      --muted: #C5CCD6;
+      --line: #3A4250;
+      --accent: #4EC9F5;
+      --accent-2: #F5C542;
+      --mid: #FF4D5A;
+      --chip: #1C222B;
+      --shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: "Source Sans 3", "Source Sans Pro", Inter, "Noto Sans", "DejaVu Sans", sans-serif;
+      font-size: 15px;
+      line-height: 1.55;
+    }
+    .wrap { max-width: 1480px; margin: 0 auto; padding: 20px 20px 40px; }
+    header.hero {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 20px 24px 16px;
+      box-shadow: var(--shadow);
+    }
+    header.hero h1 {
+      margin: 0 0 6px;
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: 0.01em;
+      color: var(--ink);
+    }
+    header.hero .sub {
+      color: var(--muted);
+      font-size: 13.5px;
+      margin: 0 0 10px;
+    }
+    .caption {
+      margin: 0;
+      font-size: 13.5px;
+      color: var(--ink);
+    }
+    .caption strong { color: var(--accent); font-weight: 650; }
+    .metrics {
+      margin-top: 10px;
+      padding: 8px 12px;
+      background: #12171E;
+      border-left: 3px solid var(--accent);
+      border-radius: 0 8px 8px 0;
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .toolbar {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 12px 16px 12px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .filters {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(160px, 1fr));
+      gap: 10px 14px;
+      align-items: end;
+    }
+    @media (max-width: 1100px) {
+      .filters { grid-template-columns: repeat(2, 1fr); }
+    }
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px 16px;
+      border-top: 1px solid var(--line);
+      padding-top: 10px;
+    }
+    label.ctl {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 12px;
+      color: var(--muted);
+      font-weight: 600;
+    }
+    select, button, input[type="range"] { font-family: inherit; }
+    select {
+      height: 34px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #12171E;
+      color: var(--ink);
+      padding: 0 8px;
+      font-size: 13.5px;
+    }
+    .slider-row { display: flex; align-items: center; gap: 8px; }
+    .slider-row input[type="range"] {
+      flex: 1;
+      accent-color: var(--accent);
+    }
+    .slider-row .val {
+      min-width: 42px;
+      font-variant-numeric: tabular-nums;
+      color: var(--accent);
+      font-weight: 700;
+      font-size: 14px;
+    }
+    .checks {
+      display: flex;
+      flex-wrap: wrap;
+      flex-direction: row;
+      gap: 12px 18px;
+      font-size: 13px;
+    }
+    .checks label { display: flex; align-items: center; gap: 6px; color: var(--ink); font-weight: 500; cursor: pointer; }
+    .btns { display: flex; gap: 8px; flex-wrap: wrap; }
+    button.btn {
+      height: 34px;
+      padding: 0 12px;
+      border-radius: 8px;
+      border: 1px solid var(--line);
+      background: #12171E;
+      color: var(--ink);
+      cursor: pointer;
+      font-size: 13px;
+    }
+    button.btn:hover { background: #1C222B; border-color: var(--accent); }
+    #slide-controls {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .status {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 16px;
+      align-items: center;
+    }
+    .counts {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--ink);
+    }
+    .chip {
+      display: inline-block;
+      background: var(--chip);
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      padding: 2px 10px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .chip.active { background: #2A1E14; color: var(--accent-2); border-color: #5A4A28; }
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px 16px;
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+    .legend span { display: inline-flex; align-items: center; gap: 6px; }
+    .swatch {
+      width: 11px; height: 11px; border-radius: 50%;
+      border: 1px solid #4EC9F5; background: #2E8FB0; display: inline-block;
+    }
+    .swatch.mid { border: 2px solid #FF4D5A; background: #2E8FB0; width: 12px; height: 12px; }
+    .swatch.fp { border-radius: 2px; transform: rotate(45deg); background: #2E8FB0; border: 2px solid #FF8A3D; }
+    .swatch.fn { border-radius: 2px; background: #2E8FB0; border: 2px solid #B794F4; }
+    .maps {
+      margin-top: 12px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    @media (max-width: 980px) {
+      .maps { grid-template-columns: 1fr; }
+    }
+    .panel {
+      overflow: visible;
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      box-shadow: var(--shadow);
+      padding: 6px 6px 2px;
+      min-height: 540px;
+    }
+    .panel.wide { margin-top: 12px; min-height: 340px; }
+    .map { width: 100%; height: 540px; }
+    #bin-chart { width: 100%; height: 360px; overflow: visible; }
+    footer {
+      margin-top: 16px;
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+    body.capture header.hero,
+    body.capture footer { display: none !important; }
+    body.capture .wrap { padding: 10px 14px 14px; }
+    body.capture .js-plotly-plot .modebar { display: none !important; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header class="hero">
+      <h1>Mid/deep classification explorer: XGBoost (+plate) predicted probability</h1>
+      <p class="sub">Catalog cutoff 2026-11-26T07:43:30Z (15:43:30 Perth / Beijing time). This is not the teammate B package cutoff of 2026-11-18, and it is not an occurrence-forecast catalog.</p>
+      <p class="caption">This page estimates <strong>P(depth ≥ 70 km | the event already occurred)</strong>, not earthquake occurrence, and has no cell occurrence rates. Official quality metrics use only official test and holdout; 2026 is incomplete. Accuracy is not the headline metric. This interactive page is for exploration only and does not replace the six static figures in the report.</p>
+      <div class="metrics">
+        Official test (2017–2022, n=467, mid/deep 72) headline model XGBoost (+ PB2002_plate): Brier 0.059868, relative log-likelihood +111.6, PR-AUC 0.816, skill 54.1%. Holdout (2023–2026, n=366, mid/deep 49, 2026 incomplete): Brier 0.046375, RelLL +87.4, PR-AUC 0.861, skill 60.2%. Numbers are copied from locked <code>12_middeep_ml</code> results; this page does not recompute them.
+      </div>
+    </header>
+
+    <div id="slide-app">
+    <div id="slide-controls">
+    <div class="toolbar">
+      <div class="filters">
+      <label class="ctl">Time split
+        <select id="flt-split">
+          <option value="test_holdout" selected>Official test + holdout (default, official quality window)</option>
+          <option value="test">Official test only (2017–2022)</option>
+          <option value="holdout">Holdout only (2023–2026, 2026 incomplete)</option>
+          <option value="all">All splits (train / validation / official test / holdout)</option>
+        </select>
+      </label>
+      <label class="ctl">Region
+        <select id="flt-region">
+          <option value="both" selected>Both regions (union)</option>
+          <option value="china_only">China rectangle (including overlap)</option>
+          <option value="pacific_only">Pacific (including overlap)</option>
+        </select>
+      </label>
+      <label class="ctl">Plate (PB2002)
+        <select id="flt-plate">
+          <option value="all">All plates</option>
+        </select>
+      </label>
+      <label class="ctl">Probability threshold (for disagreements and optional filters)
+        <span class="slider-row">
+          <input id="flt-thr" type="range" min="0" max="1" step="0.01" value="0.50" />
+          <span class="val" id="thr-val">0.50</span>
+        </span>
+      </label>
+      </div>
+      <div class="actions">
+      <div class="checks">
+        <label><input type="checkbox" id="flt-mismatch" /> Highlight disagreements</label>
+        <label><input type="checkbox" id="flt-pthr" /> Only show predictions ≥ threshold</label>
+      </div>
+      <div class="btns">
+      <button class="btn btn-ghost" id="btn-clear-bin" type="button">Clear distance filter</button>
+      <button class="btn btn-ghost" id="btn-reset" type="button">Reset all filters</button>
+      </div>
+      </div>
+    </div>
+
+    <div class="status">
+      <div class="counts" id="counts">Loading…</div>
+      <span class="chip" id="chip-bin">Distance bin: no filter</span>
+    </div>
+    <div class="legend">
+      <span><i class="swatch"></i> fill = XGBoost (+plate) probability</span>
+      <span><i class="swatch mid"></i> red circle = observed mid/deep (depth ≥ 70 km)</span>
+      <span><i class="swatch fp"></i> orange diamond = prediction ≥ threshold but shallow (only when Highlight disagreements is on)</span>
+      <span><i class="swatch fn"></i> purple square = observed mid/deep but prediction &lt; threshold</span>
+    </div>
+    </div><!-- /slide-controls -->
+
+    <div class="maps">
+      <div class="panel"><div class="map" id="map-china"></div></div>
+      <div class="panel"><div class="map" id="map-pacific"></div></div>
+    </div>
+    <div class="panel wide"><div id="bin-chart"></div></div>
+    </div><!-- /slide-app -->
+
+    <footer>
+      The default view is official test + holdout (about 833 events). 75 regional overlap events are drawn on both maps and are counted on each side when “China rectangle” or “Pacific” is selected; the distance-bin chart and the status counts count each overlap event once. The bin chart updates with the time / region / plate filters (and the optional probability threshold). Clicking a distance bin filters only the maps; click again or use “Clear distance filter” to reset. Plate boundaries are PB2002 polylines. Magnitude is left-joined from the locked 09 supervised union; missing magnitudes are shown as “(missing)” and are not filled with 0.
+    </footer>
+  </div>
+
+  <script type="application/json" id="payload">__PAYLOAD_JSON__</script>
+  <script>
+  (function () {
+    const CAPTURE = new URLSearchParams(location.search).has("capture");
+    if (CAPTURE) document.body.classList.add("capture");
+
+    const P = JSON.parse(document.getElementById("payload").textContent);
+    const N = P.ids.length;
+    const BINS = P.bins;
+    const SPLIT_NAMES = ["Train", "Validation", "Official test", "Holdout"];
+    const RG_NAMES = ["China rectangle", "Pacific", "Overlap"];
+    const SPLIT_SETS = {
+      test_holdout: new Set([2, 3]),
+      test: new Set([2]),
+      holdout: new Set([3]),
+      all: new Set([0, 1, 2, 3])
+    };
+    const COLORSCALE = [
+      [0, "#163445"],
+      [0.2, "#1F5E78"],
+      [0.4, "#2E8FB0"],
+      [0.65, "#4EC9F5"],
+      [0.85, "#9AE6B4"],
+      [1, "#F5C542"]
+    ];
+    const CFG = {
+      displaylogo: false,
+      responsive: true,
+      displayModeBar: !CAPTURE,
+      modeBarButtonsToRemove: ["lasso2d", "select2d", "autoScale2d"]
+    };
+    const FONT = {
+      family: "Source Sans Pro, Arial, Helvetica, sans-serif",
+      size: 13,
+      color: "#C5CCD6"
+    };
+
+    const plateSel = document.getElementById("flt-plate");
+    P.plates.forEach((name, i) => {
+      const opt = document.createElement("option");
+      opt.value = String(i);
+      opt.textContent = name;
+      plateSel.appendChild(opt);
+    });
+
+    const state = {
+      split: "test_holdout",
+      region: "both",
+      plate: "all",
+      thr: 0.5,
+      mismatch: false,
+      pthr: false,
+      distBin: null
+    };
+
+    function lon360(lon) { return lon < 0 ? lon + 360 : lon; }
+
+    function fmtMag(v) {
+      return (v === null || v === undefined) ? "(missing)" : v.toFixed(2);
+    }
+    function fmtP(v) { return v.toFixed(3); }
+
+    function passesBase(i) {
+      if (!SPLIT_SETS[state.split].has(P.split[i])) return false;
+      const rg = P.rg[i];
+      if (state.region === "china_only" && rg === 1) return false;
+      if (state.region === "pacific_only" && rg === 0) return false;
+      if (state.plate !== "all" && P.plate[i] !== state.plate) return false;
+      if (state.pthr && P.p[i] < state.thr) return false;
+      return true;
+    }
+
+    function passesMap(i) {
+      if (!passesBase(i)) return false;
+      if (state.distBin !== null && P.bin[i] !== state.distBin) return false;
+      return true;
+    }
+
+    function hoverText(i) {
+      const ytxt = P.y[i] === 1 ? "mid/deep" : "shallow";
+      return (
+        "<b>" + P.ids[i] + "</b><br>" +
+        "Year: " + P.year[i] + "  ·  split: " + SPLIT_NAMES[P.split[i]] + "<br>" +
+        "Magnitude: " + fmtMag(P.mag[i]) + "  ·  depth: " + P.depth[i].toFixed(1) + " km  ·  " + ytxt + "<br>" +
+        "XGBoost predicted probability: " + fmtP(P.p[i]) + "<br>" +
+        "Plate: " + P.plates[P.plate[i]] + "<br>" +
+        "Distance to plate boundary: " + P.dist[i].toFixed(1) + " km (" + BINS[P.bin[i]] + ")<br>" +
+        "Region: " + RG_NAMES[P.rg[i]]
+      );
+    }
+
+    function classify(i) {
+      const predPos = P.p[i] >= state.thr;
+      const y = P.y[i] === 1;
+      if (y && predPos) return "tp";
+      if (!y && !predPos) return "tn";
+      if (!y && predPos) return "fp";
+      return "fn";
+    }
+
+    function markerGroup(indices, kind) {
+      const lon = [], lat = [], lonp = [], color = [], text = [], custom = [];
+      for (const i of indices) {
+        lon.push(P.lon[i]);
+        lat.push(P.lat[i]);
+        lonp.push(lon360(P.lon[i]));
+        color.push(P.p[i]);
+        text.push(hoverText(i));
+        custom.push(i);
+      }
+      const base = {
+        type: "scatter",
+        mode: "markers",
+        hoverinfo: "text",
+        hovertext: text,
+        customdata: custom,
+        marker: {
+          color: color,
+          colorscale: COLORSCALE,
+          cmin: 0,
+          cmax: 1,
+          reversescale: false,
+          opacity: 0.9,
+          line: {width: 0.6, color: "rgba(244,246,248,0.28)"},
+          colorbar: {
+            title: {text: "Predicted probability", side: "right", font: {color: "#C5CCD6", family: FONT.family, size: 12}},
+            tickfont: {color: "#C5CCD6", family: FONT.family, size: 11},
+            len: 0.72,
+            thickness: 14,
+            x: 1.02,
+            outlinecolor: "#3A4250",
+            outlinewidth: 1,
+            tickcolor: "#3A4250",
+            bgcolor: "rgba(22,27,34,0)"
+          }
+        }
+      };
+      let symbol = "circle", size = 8, width = 0.6, lineColor = "rgba(244,246,248,0.28)", opacity = 0.9, name = "Shallow";
+      if (kind === "mid") {
+        symbol = "circle"; size = 9; width = 1.8; lineColor = "#FF4D5A"; opacity = 0.95; name = "Mid/deep";
+      } else if (kind === "fp") {
+        symbol = "diamond"; size = 11; width = 2; lineColor = "#FF8A3D"; opacity = 0.95; name = "Disagreement: shallow, high probability";
+      } else if (kind === "fn") {
+        symbol = "square"; size = 11; width = 2; lineColor = "#B794F4"; opacity = 0.95; name = "Disagreement: mid/deep, low probability";
+      } else if (kind === "fade-mid") {
+        symbol = "circle"; size = 8; width = 1.2; lineColor = "rgba(255,77,90,0.4)"; opacity = 0.22; name = "Agreement: mid/deep";
+      } else if (kind === "fade-shallow") {
+        symbol = "circle"; size = 8; width = 0.3; lineColor = "rgba(244,246,248,0.15)"; opacity = 0.22; name = "Agreement: shallow";
+      }
+      base.marker.size = size;
+      base.marker.opacity = opacity;
+      base.marker.symbol = symbol;
+      base.marker.line = {width: width, color: lineColor};
+      base.name = name;
+      base.showlegend = false;
+      return {base, lon, lat, lonp};
+    }
+
+    function tracesFor(indices, which) {
+      const groups = state.mismatch
+        ? { "fade-shallow": [], "fade-mid": [], fp: [], fn: [] }
+        : { shallow: [], mid: [] };
+      for (const i of indices) {
+        if (state.mismatch) {
+          const c = classify(i);
+          if (c === "fp") groups.fp.push(i);
+          else if (c === "fn") groups.fn.push(i);
+          else if (P.y[i] === 1) groups["fade-mid"].push(i);
+          else groups["fade-shallow"].push(i);
+        } else {
+          (P.y[i] === 1 ? groups.mid : groups.shallow).push(i);
+        }
+      }
+      const order = state.mismatch
+        ? ["fade-shallow", "fade-mid", "fp", "fn"]
+        : ["shallow", "mid"];
+      const traces = [];
+      let scaleShown = false;
+      for (const kind of order) {
+        const arr = groups[kind] || [];
+        const g = markerGroup(arr, kind === "shallow" ? "shallow" : kind);
+        const showscale = (!scaleShown && which === "pacific" && (arr.length > 0 || kind === order[order.length - 1]));
+        if (showscale) scaleShown = true;
+        g.base.marker.showscale = !!showscale && which === "pacific";
+        if (which !== "pacific") g.base.marker.showscale = false;
+        traces.push(Object.assign({}, g.base, {
+          x: which === "pacific" ? g.lonp : g.lon,
+          y: g.lat
+        }));
+      }
+      if (which === "pacific" && traces.every(t => !t.marker.showscale)) {
+        traces[traces.length - 1].marker.showscale = true;
+        traces[traces.length - 1].x = traces[traces.length - 1].x || [null];
+        traces[traces.length - 1].y = traces[traces.length - 1].y || [null];
+      }
+      traces.forEach(t => {
+        if (!t.x || t.x.length === 0) { t.x = [null]; t.y = [null]; t.hoverinfo = "skip"; }
+      });
+      return traces;
+    }
+
+    function boundaryTrace(src, wrap) {
+      return {
+        type: "scatter",
+        mode: "lines",
+        x: wrap ? src.lon360 : src.lon,
+        y: wrap ? src.lat360 : src.lat,
+        line: {color: "rgba(208,213,221,0.88)", width: 0.85},
+        hoverinfo: "skip",
+        showlegend: false,
+        name: "PB2002 boundary"
+      };
+    }
+
+    function mapLayout(title, xrange, yrange, scaleratio, shapes) {
+      return {
+        title: {text: title, font: {size: 15, family: FONT.family, color: "#F4F6F8"}, x: 0.02, xanchor: "left"},
+        margin: {l: 54, r: 76, t: 46, b: 50},
+        paper_bgcolor: "#161B22",
+        plot_bgcolor: "#12171E",
+        font: FONT,
+        xaxis: {
+          title: xrange[0] >= 0 && xrange[1] > 180 ? "Longitude (0°–360°, Pacific-centered)" : "Longitude (°E)",
+          range: xrange,
+          dtick: 20,
+          gridcolor: "#3A4250",
+          zeroline: false,
+          color: "#C5CCD6",
+          tickfont: {color: "#C5CCD6"}
+        },
+        yaxis: {
+          title: "Latitude (°)",
+          range: yrange,
+          scaleanchor: "x",
+          scaleratio: scaleratio,
+          constrain: "domain",
+          gridcolor: "#3A4250",
+          zeroline: false,
+          color: "#C5CCD6",
+          tickfont: {color: "#C5CCD6"}
+        },
+        shapes: shapes || [],
+        hovermode: "closest",
+        annotations: []
+      };
+    }
+
+    function maybeEmptyAnnotation(n, layout) {
+      if (n === 0) {
+        layout.annotations = [{
+          text: "No events in the current selection",
+          xref: "paper", yref: "paper", x: 0.5, y: 0.5,
+          showarrow: false, font: {size: 15, color: "#C5CCD6"}
+        }];
+      }
+    }
+
+    const chinaRect = [{
+      type: "rect", x0: 70, x1: 145, y0: 10, y1: 60,
+      line: {color: "rgba(197,204,214,0.75)", width: 1.1, dash: "dash"},
+      fillcolor: "rgba(0,0,0,0)"
+    }];
+    const pacific180 = [{
+      type: "line", x0: 180, x1: 180, y0: -70, y1: 65,
+      line: {color: "rgba(58,66,80,0.9)", width: 1, dash: "dot"}
+    }];
+
+    function chinaIndices(allMap) {
+      return allMap.filter(i => P.rg[i] !== 1);
+    }
+    function pacificIndices(allMap) {
+      return allMap.filter(i => P.rg[i] !== 0);
+    }
+
+    function binStats(indices) {
+      const acc = BINS.map(() => ({n: 0, mid: 0, sumP: 0, sumG: 0}));
+      for (const i of indices) {
+        const b = P.bin[i];
+        acc[b].n += 1;
+        acc[b].mid += P.y[i];
+        acc[b].sumP += P.p[i];
+        acc[b].sumG += P.pGlm[i];
+      }
+      return acc.map((a) => ({
+        n: a.n,
+        mid: a.mid,
+        obs: a.n ? a.mid / a.n : null,
+        p: a.n ? a.sumP / a.n : null,
+        g: a.n ? a.sumG / a.n : null
+      }));
+    }
+
+    function updateCounts(mapIdx) {
+      let mid = 0, sumP = 0;
+      for (const i of mapIdx) {
+        mid += P.y[i];
+        sumP += P.p[i];
+      }
+      const n = mapIdx.length;
+      const mean = n ? (sumP / n) : null;
+      const rate = n ? (100 * mid / n) : null;
+      const splitLabel = {
+        test_holdout: "Official test + holdout",
+        test: "Official test only",
+        holdout: "Holdout only",
+        all: "All splits"
+      }[state.split];
+      const regionLabel = {
+        both: "Both regions",
+        china_only: "China rectangle (including overlap)",
+        pacific_only: "Pacific (including overlap)"
+      }[state.region];
+      const plateLabel = state.plate === "all" ? "All plates" : P.plates[state.plate];
+      document.getElementById("counts").textContent =
+        "Current view: n=" + n +
+        " (mid/deep " + mid + (rate === null ? "" : ", " + rate.toFixed(1) + "%") + "), " +
+        "mean P=" + (mean === null ? "—" : mean.toFixed(3)) +
+        "  |  " + splitLabel + "  |  " + regionLabel + "  |  " + plateLabel;
+      const chip = document.getElementById("chip-bin");
+      if (state.distBin === null) {
+        chip.textContent = "Distance bin: no filter (click a bar below to filter the maps)";
+        chip.classList.remove("active");
+      } else {
+        chip.textContent = "Distance bin: " + BINS[state.distBin] + " km (click again to clear)";
+        chip.classList.add("active");
+      }
+    }
+
+    function binHover(st, i) {
+      if (st.n === 0) return BINS[i] + " km<br>No events in the current selection";
+      return (
+        BINS[i] + " km<br>" +
+        "n=" + st.n + ", mid/deep " + st.mid + "<br>" +
+        "Observed rate: " + st.obs.toFixed(3) + "<br>" +
+        "XGBoost mean prediction: " + st.p.toFixed(3) + "<br>" +
+        "Tectonic baseline (+plate) mean prediction: " + st.g.toFixed(3)
+      );
+    }
+
+    let mapsInited = false;
+
+    function render() {
+      const baseIdx = [];
+      const mapIdx = [];
+      for (let i = 0; i < N; i++) {
+        if (passesBase(i)) baseIdx.push(i);
+        if (passesMap(i)) mapIdx.push(i);
+      }
+      updateCounts(mapIdx);
+
+      const chIdx = chinaIndices(mapIdx);
+      const paIdx = pacificIndices(mapIdx);
+      const chTraces = [boundaryTrace(P.boundaries, false)].concat(tracesFor(chIdx, "china"));
+      const paTraces = [boundaryTrace(P.boundaries, true)].concat(tracesFor(paIdx, "pacific"));
+
+      const chLay = mapLayout(
+        "China rectangle (70°–145°E, 10°–60°N)",
+        [68, 147], [8, 62],
+        1 / Math.cos(35 * Math.PI / 180),
+        chinaRect
+      );
+      const paLay = mapLayout(
+        "Pacific (Pacific-centered, longitude 0°–360°, not split at 180°)",
+        [130, 270], [-70, 65],
+        1,
+        pacific180
+      );
+      maybeEmptyAnnotation(chIdx.length, chLay);
+      maybeEmptyAnnotation(paIdx.length, paLay);
+
+      if (!mapsInited) {
+        Plotly.newPlot("map-china", chTraces, chLay, CFG);
+        Plotly.newPlot("map-pacific", paTraces, paLay, CFG);
+      } else {
+        Plotly.react("map-china", chTraces, chLay, CFG);
+        Plotly.react("map-pacific", paTraces, paLay, CFG);
+      }
+
+      const stats = binStats(baseIdx);
+      const obs = stats.map(s => s.obs);
+      const px = stats.map(s => s.p);
+      const pg = stats.map(s => s.g);
+      const colors = stats.map((_, i) => (state.distBin === i ? "#4EC9F5" : "#3A5A6A"));
+      const binTraces = [
+        {
+          type: "bar",
+          name: "Observed mid/deep rate",
+          x: BINS,
+          y: obs,
+          marker: {color: colors, line: {color: stats.map((_, i) => state.distBin === i ? "#4EC9F5" : "#4A6A7A"), width: 1}},
+          hovertext: stats.map(binHover),
+          hoverinfo: "text"
+        },
+        {
+          type: "scatter",
+          mode: "lines+markers",
+          name: "XGBoost (+plate)",
+          x: BINS,
+          y: px,
+          line: {color: "#4EC9F5", width: 2.4},
+          marker: {size: 9, color: "#4EC9F5"},
+          hovertext: stats.map(binHover),
+          hoverinfo: "text"
+        },
+        {
+          type: "scatter",
+          mode: "lines+markers",
+          name: "Tectonic baseline (+plate)",
+          x: BINS,
+          y: pg,
+          line: {color: "#F5C542", width: 2, dash: "dash"},
+          marker: {size: 8, color: "#F5C542", symbol: "diamond"},
+          hovertext: stats.map(binHover),
+          hoverinfo: "text"
+        }
+      ];
+      const binLay = {
+        title: {text: "Distance bins of the current selection: observed mid/deep rate vs mean prediction (click a bin to filter the maps)", font: {size: 14, family: FONT.family, color: "#F4F6F8"}, x: 0.01, xanchor: "left"},
+        margin: {l: 58, r: 20, t: 64, b: 50},
+        paper_bgcolor: "#161B22",
+        plot_bgcolor: "#161B22",
+        font: FONT,
+        barmode: "overlay",
+        xaxis: {
+          title: "Distance to plate boundary (km)",
+          categoryorder: "array",
+          categoryarray: BINS,
+          gridcolor: "#3A4250",
+          color: "#C5CCD6",
+          tickfont: {color: "#C5CCD6"}
+        },
+        yaxis: {
+          title: "Rate / mean predicted probability",
+          range: [0, 1.05],
+          dtick: 0.2,
+          gridcolor: "#3A4250",
+          color: "#C5CCD6",
+          tickfont: {color: "#C5CCD6"}
+        },
+        legend: {
+          orientation: "h",
+          y: 1.12,
+          x: 1,
+          xanchor: "right",
+          font: {size: 12, family: "Arial, Helvetica, sans-serif", color: "#F4F6F8"},
+          bgcolor: "rgba(22,27,34,0.0)",
+          borderwidth: 0
+        },
+        hovermode: "closest"
+      };
+      if (!mapsInited) {
+        Plotly.newPlot("bin-chart", binTraces, binLay, CFG);
+        document.getElementById("bin-chart").on("plotly_click", function (ev) {
+          if (!ev || !ev.points || !ev.points.length) return;
+          const x = ev.points[0].x;
+          const idx = BINS.indexOf(x);
+          if (idx < 0) return;
+          state.distBin = (state.distBin === idx) ? null : idx;
+          render();
+        });
+        mapsInited = true;
+      } else {
+        Plotly.react("bin-chart", binTraces, binLay, CFG);
+      }
+    }
+
+    function readControls() {
+      state.split = document.getElementById("flt-split").value;
+      state.region = document.getElementById("flt-region").value;
+      const pv = document.getElementById("flt-plate").value;
+      state.plate = pv === "all" ? "all" : parseInt(pv, 10);
+      state.thr = parseFloat(document.getElementById("flt-thr").value);
+      document.getElementById("thr-val").textContent = state.thr.toFixed(2);
+      state.mismatch = document.getElementById("flt-mismatch").checked;
+      state.pthr = document.getElementById("flt-pthr").checked;
+    }
+
+    ["flt-split", "flt-region", "flt-plate", "flt-mismatch", "flt-pthr"].forEach((id) => {
+      document.getElementById(id).addEventListener("change", function () { readControls(); render(); });
+    });
+    document.getElementById("flt-thr").addEventListener("input", function () {
+      readControls();
+      render();
+    });
+
+    document.getElementById("btn-clear-bin").addEventListener("click", function () {
+      state.distBin = null;
+      render();
+    });
+    document.getElementById("btn-reset").addEventListener("click", function () {
+      document.getElementById("flt-split").value = "test_holdout";
+      document.getElementById("flt-region").value = "both";
+      document.getElementById("flt-plate").value = "all";
+      document.getElementById("flt-thr").value = "0.50";
+      document.getElementById("flt-mismatch").checked = false;
+      document.getElementById("flt-pthr").checked = false;
+      state.distBin = null;
+      readControls();
+      render();
+    });
+
+    readControls();
+    render();
+  })();
+  </script>
+</body>
+</html>

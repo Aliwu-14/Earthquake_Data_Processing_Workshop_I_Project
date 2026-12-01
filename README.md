@@ -85,7 +85,7 @@ USGS 只作对照和延伸，不与本地目录简单拼接：
 - [`09_depth_source/`](09_depth_source/)：较早的 USGS 并集样本、到板块边界的距离，以及位置逻辑回归、决策树、随机森林和 XGBoost 基线。
 - [`11_event_character/`](11_event_character/)：中国矩形区与 PB2002 太平洋板块在震级-频度、深度和边界距离上的事件级比较。
 - [`12_middeep_ml/`](12_middeep_ml/)：在 09 的特征上加入板块后的对照。官方质量看并集检验集（2017–2022）和后续检验（2023–2026，其中 2026 不完整）。
-- [`13_middeep_interactive/`](13_middeep_interactive/)：离线探查页。请下载 [`middeep_interactive_dashboard.html`](13_middeep_interactive/middeep_interactive_dashboard.html) 后用浏览器打开；GitHub 文件页不是运行预览。Plotly 已内嵌。
+- [`13_middeep_interactive/`](13_middeep_interactive/)：两份离线探查页。中文页是 [`middeep_interactive_dashboard.html`](13_middeep_interactive/middeep_interactive_dashboard.html)；较新的英文深色页（与英文讲稿一致）是 [`middeep_interactive_dashboard_en.html`](13_middeep_interactive/middeep_interactive_dashboard_en.html)。请下载后用浏览器打开；GitHub 文件页不是运行预览。Plotly 已内嵌。默认仍是检验 + 后续检验（n=833），颜色是 `p_xgboost`（XGBoost + 板块）。估计的是 P(depth ≥ 70 km | 事件已经发生)，不是发生预报。页上头条指标的官方质量窗口是 2017–2022 检验集；2026 年不完整。
 
 可复现脚本里的输入输出路径已改成相对本仓库根目录，锁定的指标、预测和图没有改。已经执行过的笔记本仍保留当初的 `/workspace` 路径，用来阅读结果即可，不必重跑。若要从 USGS 目录重做 `09_depth_source` 的样本，还需要本分支没有的 `07_ml_readiness/` 两张成员表；已锁定的 `tables/` 不依赖这次重跑。`08_rate_forecast` 和 `10_etas` 不在本分支。
 

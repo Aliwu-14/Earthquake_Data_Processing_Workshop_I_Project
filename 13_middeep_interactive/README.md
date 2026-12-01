@@ -4,21 +4,19 @@ BNBU DS 2043。这是给演示和探查用的 Plotly 交互页，**不替代**�
 
 ## 怎么打开
 
-用浏览器直接打开本目录里的
+用浏览器直接打开本目录里的页面即可，不必起服务器，也不需要联网（Plotly.js 已内嵌）。Windows 上双击该文件，或把文件拖进 Chrome / Edge / Firefox。不要只用只支持静态图的预览窗（例如部分邮件附件预览），那些环境往往不运行 JavaScript。GitHub 文件页不是运行预览。
 
-`middeep_interactive_dashboard.html`
-
-即可，不必起服务器，也不需要联网（Plotly.js 已内嵌）。Windows 上双击该文件，或把文件拖进 Chrome / Edge / Firefox。不要只用只支持静态图的预览窗（例如部分邮件附件预览），那些环境往往不运行 JavaScript。
-
-生成脚本是 `build_dashboard.py`，说明见同目录笔记本 `13_middeep_interactive.ipynb`。重新生成：
+- `middeep_interactive_dashboard.html`：原来的中文离线演示。生成脚本是 `build_dashboard.py`，说明见同目录笔记本 `13_middeep_interactive.ipynb`。
+- `middeep_interactive_dashboard_en.html`：较新的英文深色演示，与英文讲稿一致。模板是 `dashboard_template_en.html`，生成脚本是 `build_dashboard_en.py`。该脚本只写出英文页，不覆盖中文页。
 
 ```bash
 python build_dashboard.py
+python build_dashboard_en.py
 ```
 
 ## 默认视图
 
-打开后默认是 **检验 + 后续检验**（官方质量窗口，n=833），两个区域都显示，板块不限，概率阈值 0.50，不勾选“突出显示不一致”，也不预先筛距离箱。
+两页打开后默认都是 **检验 + 后续检验**（n=833），两个区域都显示，板块不限，概率阈值 0.50，不勾选“突出显示不一致”，也不预先筛距离箱。页上抄录的头条指标对应 2017–2022 检验集；2026 年不完整。
 
 - 左图：中国矩形区（70°–145°E，10°–60°N）。
 - 右图：太平洋，经度按 0°–360° 展开，避免在 180° 把盆地切开。

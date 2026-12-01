@@ -1,0 +1,17 @@
+{
+  "source": "/workspace/09_depth_source/tables/metrics.json",
+  "task": "occurrence-conditional P(depth>=70 km | event already occurred); not occurrence prediction",
+  "panel": "union official test (2017-2022)",
+  "constant_brier": 0.130427,
+  "location_logistic_brier": 0.127647,
+  "random_forest": {
+    "brier": 0.081705,
+    "rel_ll": 74.9,
+    "pr_auc": 0.7
+  },
+  "xgboost": {
+    "brier": 0.067129,
+    "rel_ll": 101.2,
+    "pr_auc": 0.784
+  }
+}

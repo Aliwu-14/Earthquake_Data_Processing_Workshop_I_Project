@@ -1,0 +1,360 @@
+{
+  "role": "supplementary mid/deep-focus classification; not occurrence prediction",
+  "seed": 2043,
+  "train_prevalence": 0.15884159719175076,
+  "n_train": 4558,
+  "features": [
+    "lat",
+    "lon_sin",
+    "lon_cos",
+    "in_china_rectangle",
+    "in_pacific",
+    "in_overlap",
+    "dist_to_plate_boundary_km"
+  ],
+  "location_features": [
+    "lat",
+    "lon_sin",
+    "lon_cos"
+  ],
+  "class_weight": "none (official); balanced logistic kept only as sensitivity",
+  "selection": "minimize val Brier, ties broken by val mean log-loss",
+  "hyperparameter_note": "Tree/RF min_samples_leaf grid is 20-160 (or 20-80 for RF) because event-level n is thousands, unlike the cell-window rate-forecast tables. Depths remain constrained. Logistic C starts from 0.1 but is selected on val. XGB early stopping is on official val only, so val scores for XGB are slightly optimistic.",
+  "chosen": {
+    "location_logistic": {
+      "C": 100.0
+    },
+    "logistic_l2": {
+      "C": 0.3,
+      "class_weight": "none"
+    },
+    "logistic_l2_balanced_sensitivity": {
+      "C": 1.0,
+      "val_brier": 0.2258087840469535
+    },
+    "decision_tree": {
+      "max_depth": 6,
+      "min_samples_leaf": 40
+    },
+    "random_forest": {
+      "n_estimators": 200,
+      "max_depth": 8,
+      "min_samples_leaf": 20
+    },
+    "xgboost": {
+      "max_depth": 5,
+      "learning_rate": 0.1,
+      "min_child_weight": 10,
+      "reg_lambda": 1.0,
+      "n_estimators_used": 399,
+      "early_stopping_rounds": 30
+    }
+  },
+  "grids": {
+    "logistic_C": [
+      0.01,
+      0.03,
+      0.1,
+      0.3,
+      1.0,
+      3.0,
+      10.0,
+      30.0,
+      100.0
+    ],
+    "tree_depth": [
+      3,
+      4,
+      5,
+      6
+    ],
+    "tree_leaf": [
+      20,
+      40,
+      80,
+      160
+    ],
+    "rf": {
+      "n_estimators": [
+        200,
+        400
+      ],
+      "max_depth": [
+        4,
+        6,
+        8
+      ],
+      "min_samples_leaf": [
+        20,
+        40,
+        80
+      ]
+    },
+    "xgb": {
+      "max_depth": [
+        3,
+        5
+      ],
+      "learning_rate": [
+        0.05,
+        0.1
+      ],
+      "min_child_weight": [
+        1,
+        10
+      ],
+      "reg_lambda": [
+        1.0
+      ],
+      "n_estimators_cap": 400,
+      "early_stopping_rounds": 30
+    }
+  },
+  "headline_union": {
+    "val": {
+      "constant": {
+        "n": 1133,
+        "n_middeep": 141,
+        "prevalence": 0.12444836716681378,
+        "mean_predicted": 0.15884159719175076,
+        "brier": 0.1101438653478759,
+        "relll_vs_const": 0.0,
+        "relll_vs_location": -18.293950832177075,
+        "pr_auc": 0.12444836716681378,
+        "roc_auc": 0.5,
+        "beats_both_baselines": false
+      },
+      "location_logistic": {
+        "n": 1133,
+        "n_middeep": 141,
+        "prevalence": 0.12444836716681378,
+        "mean_predicted": 0.1523226284470498,
+        "brier": 0.10662427829823702,
+        "relll_vs_const": 18.293950832177075,
+        "relll_vs_location": 0.0,
+        "pr_auc": 0.2008215324560207,
+        "roc_auc": 0.678048501487074,
+        "beats_both_baselines": false
+      },
+      "logistic_l2": {
+        "n": 1133,
+        "n_middeep": 141,
+        "prevalence": 0.12444836716681378,
+        "mean_predicted": 0.1485569056326777,
+        "brier": 0.10605852797312065,
+        "relll_vs_const": 23.109970944073552,
+        "relll_vs_location": 4.816020111896478,
+        "pr_auc": 0.18601868874429647,
+        "roc_auc": 0.6484786090139557,
+        "beats_both_baselines": true
+      },
+      "decision_tree": {
+        "n": 1133,
+        "n_middeep": 141,
+        "prevalence": 0.12444836716681378,
+        "mean_predicted": 0.15539999223922782,
+        "brier": 0.0672537334404105,
+        "relll_vs_const": 166.608920877196,
+        "relll_vs_location": 148.31497004501892,
+        "pr_auc": 0.6523630731609912,
+        "roc_auc": 0.8934454358270418,
+        "beats_both_baselines": true
+      },
+      "random_forest": {
+        "n": 1133,
+        "n_middeep": 141,
+        "prevalence": 0.12444836716681378,
+        "mean_predicted": 0.15166708897809217,
+        "brier": 0.06153627297467678,
+        "relll_vs_const": 181.6916889747575,
+        "relll_vs_location": 163.39773814258044,
+        "pr_auc": 0.7481157198030757,
+        "roc_auc": 0.9427333562113933,
+        "beats_both_baselines": true
+      },
+      "xgboost": {
+        "n": 1133,
+        "n_middeep": 141,
+        "prevalence": 0.12444836716681378,
+        "mean_predicted": 0.14642734806608856,
+        "brier": 0.046660315291289944,
+        "relll_vs_const": 252.11162909658765,
+        "relll_vs_location": 233.81767826441057,
+        "pr_auc": 0.8329317921302519,
+        "roc_auc": 0.9632485415236787,
+        "beats_both_baselines": true
+      }
+    },
+    "test": {
+      "constant": {
+        "n": 467,
+        "n_middeep": 72,
+        "prevalence": 0.15417558886509636,
+        "mean_predicted": 0.15884159719175076,
+        "brier": 0.13042724829690155,
+        "relll_vs_const": 0.0,
+        "relll_vs_location": -6.550032369417181,
+        "pr_auc": 0.15417558886509636,
+        "roc_auc": 0.5,
+        "beats_both_baselines": false
+      },
+      "location_logistic": {
+        "n": 467,
+        "n_middeep": 72,
+        "prevalence": 0.15417558886509636,
+        "mean_predicted": 0.1548502426176049,
+        "brier": 0.12764692793172264,
+        "relll_vs_const": 6.550032369417181,
+        "relll_vs_location": 0.0,
+        "pr_auc": 0.1735470208634107,
+        "roc_auc": 0.5939170182841069,
+        "beats_both_baselines": false
+      },
+      "logistic_l2": {
+        "n": 467,
+        "n_middeep": 72,
+        "prevalence": 0.15417558886509636,
+        "mean_predicted": 0.15012079405423717,
+        "brier": 0.12690144060950495,
+        "relll_vs_const": 9.132130657604819,
+        "relll_vs_location": 2.5820982881876375,
+        "pr_auc": 0.16965706309045106,
+        "roc_auc": 0.5877285513361463,
+        "beats_both_baselines": true
+      },
+      "decision_tree": {
+        "n": 467,
+        "n_middeep": 72,
+        "prevalence": 0.15417558886509636,
+        "mean_predicted": 0.15725247028224293,
+        "brier": 0.10652132692594407,
+        "relll_vs_const": 41.83840477306964,
+        "relll_vs_location": 35.28837240365246,
+        "pr_auc": 0.4644487074959468,
+        "roc_auc": 0.8184423347398031,
+        "beats_both_baselines": true
+      },
+      "random_forest": {
+        "n": 467,
+        "n_middeep": 72,
+        "prevalence": 0.15417558886509636,
+        "mean_predicted": 0.16532935405357413,
+        "brier": 0.08170531239690784,
+        "relll_vs_const": 74.8910165591326,
+        "relll_vs_location": 68.34098418971541,
+        "pr_auc": 0.7002286046336679,
+        "roc_auc": 0.9186005625879043,
+        "beats_both_baselines": true
+      },
+      "xgboost": {
+        "n": 467,
+        "n_middeep": 72,
+        "prevalence": 0.15417558886509636,
+        "mean_predicted": 0.18726665681774657,
+        "brier": 0.06712919164986667,
+        "relll_vs_const": 101.22721570733964,
+        "relll_vs_location": 94.67718333792246,
+        "pr_auc": 0.7837887047425411,
+        "roc_auc": 0.9455344585091421,
+        "beats_both_baselines": true
+      }
+    },
+    "holdout": {
+      "constant": {
+        "n": 366,
+        "n_middeep": 49,
+        "prevalence": 0.13387978142076504,
+        "mean_predicted": 0.15884159719175076,
+        "brier": 0.11657907779407783,
+        "relll_vs_const": 0.0,
+        "relll_vs_location": -4.40610671324913,
+        "pr_auc": 0.13387978142076504,
+        "roc_auc": 0.5,
+        "beats_both_baselines": false
+      },
+      "location_logistic": {
+        "n": 366,
+        "n_middeep": 49,
+        "prevalence": 0.13387978142076504,
+        "mean_predicted": 0.15663539823078307,
+        "brier": 0.11442692787891558,
+        "relll_vs_const": 4.40610671324913,
+        "relll_vs_location": 0.0,
+        "pr_auc": 0.15606416608301668,
+        "roc_auc": 0.5945406553788708,
+        "beats_both_baselines": false
+      },
+      "logistic_l2": {
+        "n": 366,
+        "n_middeep": 49,
+        "prevalence": 0.13387978142076504,
+        "mean_predicted": 0.15545782057784113,
+        "brier": 0.11425743710465128,
+        "relll_vs_const": 4.964892718086759,
+        "relll_vs_location": 0.5587860048376285,
+        "pr_auc": 0.15128058353766727,
+        "roc_auc": 0.5736818386660658,
+        "beats_both_baselines": true
+      },
+      "decision_tree": {
+        "n": 366,
+        "n_middeep": 49,
+        "prevalence": 0.13387978142076504,
+        "mean_predicted": 0.16378610293939444,
+        "brier": 0.08307377144515536,
+        "relll_vs_const": 40.03647332892534,
+        "relll_vs_location": 35.63036661567621,
+        "pr_auc": 0.5181571162115006,
+        "roc_auc": 0.8471319127019892,
+        "beats_both_baselines": true
+      },
+      "random_forest": {
+        "n": 366,
+        "n_middeep": 49,
+        "prevalence": 0.13387978142076504,
+        "mean_predicted": 0.16543757912319373,
+        "brier": 0.06752692401805502,
+        "relll_vs_const": 59.30250709666137,
+        "relll_vs_location": 54.89640038341224,
+        "pr_auc": 0.7302768598831074,
+        "roc_auc": 0.9307925062769588,
+        "beats_both_baselines": true
+      },
+      "xgboost": {
+        "n": 366,
+        "n_middeep": 49,
+        "prevalence": 0.13387978142076504,
+        "mean_predicted": 0.1638026612143947,
+        "brier": 0.04881435646341479,
+        "relll_vs_const": 83.84401829109383,
+        "relll_vs_location": 79.4379115778447,
+        "pr_auc": 0.8552524309090255,
+        "roc_auc": 0.9602781175561708,
+        "beats_both_baselines": true
+      }
+    }
+  },
+  "judgment_inputs": {
+    "winners_test_vs_both_baselines": [
+      "logistic_l2",
+      "decision_tree",
+      "random_forest",
+      "xgboost"
+    ],
+    "winners_holdout_vs_both_baselines": [
+      "logistic_l2",
+      "decision_tree",
+      "random_forest",
+      "xgboost"
+    ],
+    "location_vs_constant_test": {
+      "brier_const": 0.13042724829690155,
+      "brier_location": 0.12764692793172264,
+      "brier_skill_vs_const": 0.02131702080266129,
+      "relll_vs_const": 6.550032369417181,
+      "pr_auc": 0.1735470208634107
+    }
+  },
+  "year_2026_incomplete": true,
+  "holdout_window": "[2023-01-01, 2026-11-26T07:43:30Z]"
+}

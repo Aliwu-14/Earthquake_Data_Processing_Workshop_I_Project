@@ -1,47 +1,101 @@
-# Earthquake Data Processing Workshop I Project
+# 地震目录数据处理与可视化
 
-BNBU DS 2043 数据处理工作坊 I（2026 秋）选题 07：全球地震数据的清洗、外部数据补充与时空分析。
+DS 2043 Data Processing Workshop I · 2026 Fall · 选题 07
 
-本分支 `Aliwu` 由吴宇轩整理并上传，对应桌面项目文件夹中已经完成的精细清洗、外部数据收集和时空分析。`main` 上原有的练习脚本 `earthquake_cleaning.py` 和课程原始表 `data/07earthquake.csv` 全部保留，互不覆盖。
+项目以 1965–2016 年的 USGS 地震目录为输入，完成数据清洗、国家和中国省级区域匹配、海域分类、K-means 聚类及制图。课程 B 部分的 Notebook、扩展目录和提交材料见 [B 部分提交与复现说明](country%20match/part-b/B部分_提交说明.md)。
+
+第 9 部分的中深源分类代码在 `09_depth_source/`、`11_event_character/`、`12_middeep_ml/` 和 `13_middeep_interactive/`，说明见下方「中深源分类」。仓库里还保留了更早的精细清洗与外部数据目录（`07_*`）。
 
 ## 目录结构
 
+| 目录 | 内容 |
+| --- | --- |
+| [`data cleaning/`](data%20cleaning/) | 清洗脚本、原始目录 `07earthquake.csv` 和清洗后的 `earthquake_only.csv` |
+| [`country match/`](country%20match/) | 国家、省份和海域匹配脚本，匹配结果 CSV，以及绘图共用的国家和省界文件。B 部分提交材料在 `part-b/` |
+| [`plot/`](plot/) | 全球和中国地图脚本、全球底图数据，以及两套震中分布图和深度分组图 |
+| [`K-means/`](K-means/) | K-means 聚类和绘图脚本、聚类结果 CSV、全球聚类分布和年度计数图 |
+
+课程 B 部分之外的附加目录：
+
+| 目录 | 内容 |
+| --- | --- |
+| [`07_fine_clean/`](07_fine_clean/) | 精细清洗笔记本与清洗结果 |
+| [`07_analysis/`](07_analysis/) | 分析样本、对照目录、时空平面图与立体图 |
+| [`07_external/`](07_external/) | 外部数据原文（只保存、未清洗） |
+| [`09_depth_source/`](09_depth_source/) | 中深源样本、特征与基线模型 |
+| [`11_event_character/`](11_event_character/) | 中国矩形区与太平洋板块的事件级格局 |
+| [`12_middeep_ml/`](12_middeep_ml/) | 加入 PB2002 板块后的中深源分类（头条模型） |
+| [`13_middeep_interactive/`](13_middeep_interactive/) | 离线 Plotly 探查页 |
+| [`mapdata/`](mapdata/) | Natural Earth 50m 陆地底图，供地图复现 |
+
+## 安装与运行
+
+使用 Python 3.13。克隆项目后，在仓库根目录安装依赖。
+
+```bash
+git clone https://github.com/pig-xuan/Earthquake_Data_Processing_Workshop_I_Project.git
+cd Earthquake_Data_Processing_Workshop_I_Project
+python3.13 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
 ```
-.
-├── README.md
-├── earthquake_cleaning.py          # 组内原有的入门练习脚本（保留）
-├── data/07earthquake.csv           # 课程提供的原始表（保留）
-├── requirements.txt
-├── mapdata/ne_50m_land/            # Natural Earth 50m 陆地底图，供地图复现
-├── 07_fine_clean/                  # 精细清洗笔记本与清洗结果
-├── 07_analysis/                    # 分析样本、对照目录、时空平面图与立体图
-├── 07_external/                    # 外部数据原文（只保存、未清洗）
-├── 09_depth_source/                # 中深源样本、特征与基线模型
-├── 11_event_character/             # 中国矩形区与太平洋板块的事件级格局
-├── 12_middeep_ml/                  # 加入 PB2002 板块后的中深源分类（头条模型）
-└── 13_middeep_interactive/         # 离线 Plotly 探查页
+
+下面的命令指向各阶段 `code/` 目录中的脚本。脚本用 `__file__` 定位输入和输出，内部路径仍写着重组前的目录名 `1.datacleaning` 和 `2.country match`，并在脚本旁边查找 CSV 和边界文件。这些文件实际在各阶段的 `data/` 目录里，结果图在 `figures/`。
+
+```bash
+# 1. Data cleaning
+python "data cleaning/code/clean_earthquakes.py"
+
+# 2. Country, province and ocean matching
+python "country match/code/match_countries.py"
+python "country match/code/match_china_provinces.py"
+python "country match/code/match_oceans.py"
+
+# 3. Earthquake maps
+python "plot/code/plot_world.py"
+python "plot/code/plot_china.py"
+
+# 4. K-means clustering and visualization
+python "K-means/code/cluster_earthquakes.py"
+python "K-means/code/plot_clusters.py"
 ```
 
-## 主数据口径
+| 脚本 | 生成文件或用途 |
+| --- | --- |
+| `clean_earthquakes.py` | `earthquake_only.csv`。加 `--inspect` 可只打印前 19 步清洗检查，不写入 CSV |
+| `match_countries.py` | `earthquake_country.csv`，按国家边界匹配 |
+| `match_china_provinces.py` | `earthquake_country_province.csv` 和 `earthquake_china_province.csv` |
+| `match_oceans.py` | `earthquake_ocean.csv`、`earthquake_ocean_summary.csv` 和 `earthquake_ocean_unresolved.csv`。默认读取全球国家与省级匹配表，也可用 `--input` 指定其他匹配表 |
+| `cluster_earthquakes.py` | `earthquake_kmeans.csv`。将经纬度转成单位球面坐标，再用 NumPy 实现的 K-means 分为 6 组 |
+| `plot_world.py` | 从清洗表生成全球震中分布图和深度分组图 |
+| `plot_china.py` | 从中国省级匹配表生成中国震中分布图和深度分组图 |
+| `plot_clusters.py` | 从聚类表生成全球聚类分布和年度计数图 |
 
-后续分析以精细清洗后的本地长序列为主，主分析只取构造地震（`is_earthquake`）。
+主要脚本所需边界数据随仓库提供，依赖装好后可以离线运行。B 部分提交包包含独立的 Notebook 流程和 1965–2024 年扩展目录，使用的海域边界和分类口径见该提交包的说明。
 
-- 本地主样本 23,232 条，时间范围 1965-01-02 至 2016-12-30，震级 5.5–9.1。
-- 非构造事件 180 条只做计数，不进入主样本。
-- 无效坐标不进入空间图，震级异常不进入震级统计；本样本中这两类均为 0 条。
-- 负深度 3 条、疑似重复 98 条保留在主样本中，并加标记说明；深度图会排除缺失深度的记录。
-- 日期只新增 `Date_parsed`（按混合格式解析为 UTC），不改原日期列。
-- 中国子集按 `Country == "CN"` 登记：主样本 358 条。
+## 数据与检查结果
 
-USGS 只作对照和延伸，不与本地目录简单拼接：
+原始课程 CSV 有 23,412 条记录，涵盖 1965–2016 年，字段为日期、时间、纬度、经度、事件类型、深度（km）和震级。清洗在副本上筛选 `Earthquake` 事件，统一日期时间格式，保留零基原始行号 `source_row`，并给深度和震级添加标记。原始 CSV 及经纬度、深度和震级测量值保持原样。
 
-- 1965–2016 年 M≥5.5：同期对照
-- 2017 年后 M≥5：时间延伸
-- 2022–2023 年已做过精细清洗；其余外部 USGS 在 `07_analysis/` 中另存标记副本，不删行
+| 检查项 | 结果 |
+| --- | ---: |
+| 原始记录 / 地震记录 | 23,412 / 23,232 |
+| 非地震事件 | 180 |
+| 格式异常的日期 / 时间文本 | 3 / 3 |
+| 时间解析失败 / 坐标越界 | 0 / 0 |
+| 年度与年月统计合计 | 均为 23,232 |
+| 负深度 / 零深度 / M ≥ 7 | 3 / 4 / 738 |
+| 匹配到国家或地区 / 未匹配 | 4,781 / 18,451 |
 
-板块边界、活动断层和 Global CMT 目前只作为背景数据收齐，构造背景分析笔记本尚未开写。国家统计局灾害、人口和 GDP 表只保存官网原文，尚未转录。
+国家和省级匹配按 Natural Earth 多边形的内部进行空间连接。海域分类只处理国家匹配为空的记录，对边界重叠且海洋归属不一致的震中标记 `ambiguous`，并将未得到海洋归属的记录一并保存在待复核表中。地图深度区间为浅源（低于 70 km）、中源（70 至低于 300 km）和深源（至少 300 km）。
 
-## 各文件夹说明
+## 结果预览
+
+![1965–2016 年全球地震震中分布](plot/figures/global_earthquake_distribution.png)
+
+[中国地震深度分组图](plot/figures/china_earthquake_depth_panels.png) · [全球 K-means 聚类图](K-means/figures/earthquake_kmeans_visualization.png) · [海域统计表](country%20match/data/earthquake_ocean_summary.csv)
+
+## 附加目录：精细清洗、外部数据与中深源分类
 
 ### 07_fine_clean/
 
@@ -51,7 +105,7 @@ USGS 只作对照和延伸，不与本地目录简单拼接：
 - `07_usgs_quakes_fine_cleaned.csv`（USGS 2022–2023，3,503 行）
 - `07_geocode_corrections.csv`（逆地理校正表）
 
-课程原始表在本仓库中位于 `data/07earthquake.csv`（与桌面项目里的 `ProjectData/07earthquake.csv` 为同一份数据）。
+课程原始表在本仓库中位于 `data/07earthquake.csv`（与桌面项目里的 `ProjectData/07earthquake.csv` 为同一份数据）。课程 B 部分使用的原始表还在 `data cleaning/`。
 
 ### 07_analysis/
 
@@ -89,21 +143,6 @@ USGS 只作对照和延伸，不与本地目录简单拼接：
 
 可复现脚本用 `__file__` 从本仓库定位输入和输出，锁定的指标、预测和图没有改。笔记本的代码单元格从当前工作目录或上级目录找到对应文件夹；已经保存的输出仍是当初那次运行的记录，不必重跑。若要从 USGS 目录重做 `09_depth_source` 的样本，还需要本分支没有的 `07_ml_readiness/` 两张成员表；已锁定的 `tables/` 不依赖这次重跑。`08_rate_forecast` 和 `10_etas` 不在本分支。
 
-### mapdata/
-
-复现地图所需的 Natural Earth 50m 陆地底图。笔记本里也预留了桌面路径回退。
-
-## 运行说明
-
-建议使用 Python 3.11 或更新版本。组内原有练习：
-
-```bash
-python -m pip install -r requirements.txt
-python earthquake_cleaning.py
-```
-
-组内原有练习脚本 `earthquake_cleaning.py` 的 19 步说明，是队友当时写在根 README 里的原文，现原样保存在 [`docs/earthquake_cleaning_19_steps.md`](docs/earthquake_cleaning_19_steps.md)。那份文档只描述该清洗脚本当时的范围；其中列出的未做事项不等于整个项目的当前进度。
-
 精细清洗与分析笔记本在 `07_fine_clean/` 和 `07_analysis/` 中，需额外安装 `geopandas`、`matplotlib`、`seaborn`、`pyproj`。地图基于 Natural Earth 50m，立体图使用 matplotlib 的三维坐标。读取 `Date_parsed` 时请使用：
 
 ```python
@@ -112,18 +151,8 @@ pd.to_datetime(..., format="ISO8601", utc=True)
 
 布尔标记从 CSV 读入后可能变成字符串，使用前需再转成布尔值。
 
-## 当前进度与未做事项
-
-已完成：精细清洗、外部数据与统计局原文收集、分析样本界定、时空平面图、分板块立体图。
-
-尚未开始（需先确认技术细节再写）：
-
-- 构造背景分析（板块边界、断层、CMT 与板缘/板内差异）
-- 本地目录与 USGS 的对照分析
-- 国家统计局表转录，以及中国分省活动与灾情、人口、GDP 暴露的深挖
-- 发生预报意义上的机器学习（活动率、ETAS）。事件已发生条件下的中深源分类见上方「中深源分类」
-
 ## 数据来源
 
-- 本地长序列：课程提供的 `ProjectData/07earthquake.csv`，本仓库副本为 `data/07earthquake.csv`
+- 课程 B 部分使用的本地长序列见 `data cleaning/` 中的原始课程表
+- 精细清洗使用的课程原始表副本为 `data/07earthquake.csv`（与桌面项目里的 `ProjectData/07earthquake.csv` 为同一份数据）
 - USGS、NCEI、GEM、Global CMT、板块边界与国家统计局数据的出处和许可见 `07_external/SOURCES.md` 与 `07_external/nbs/SOURCES.md`

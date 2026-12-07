@@ -1,0 +1,158 @@
+{
+  "1965_2024|exclusive": {
+    "n_china": 4146,
+    "n_pacific": 2114,
+    "n_boot": 10000,
+    "seed": 2043,
+    "mag_median_china_minus_pacific": {
+      "point": -0.009999999999999787,
+      "ci95_lo": -0.08999999999999986,
+      "ci95_hi": 0.08999999999999986,
+      "ci_excludes_zero": false
+    },
+    "depth_median_china_minus_pacific": {
+      "point": 7.75,
+      "ci95_lo": 4.800000000000001,
+      "ci95_hi": 11.0,
+      "ci_excludes_zero": true
+    },
+    "dist_median_china_minus_pacific": {
+      "point": 70.58673668124564,
+      "ci95_lo": 66.00758536387532,
+      "ci95_hi": 74.79651616969046,
+      "ci_excludes_zero": true
+    },
+    "middeep_rate_china_minus_pacific": {
+      "point": 0.07419468491817809,
+      "ci95_lo": 0.05651414364348396,
+      "ci95_hi": 0.0918467424347184,
+      "ci_excludes_zero": true
+    },
+    "b_mle_china_minus_pacific": {
+      "point": 0.02224777110042575,
+      "ci95_lo": -0.031040730985250838,
+      "ci95_hi": 0.07306135974338292,
+      "ci_excludes_zero": false
+    },
+    "period": "1965_2024",
+    "mode": "exclusive",
+    "note": "primary: mutually exclusive samples; overlap excluded"
+  },
+  "1965_2024|inclusive": {
+    "n_china": 4220,
+    "n_pacific": 2188,
+    "n_boot": 10000,
+    "seed": 2043,
+    "mag_median_china_minus_pacific": {
+      "point": -0.015000000000000568,
+      "ci95_lo": -0.08999999999999986,
+      "ci95_hi": 0.08999999999999986,
+      "ci_excludes_zero": false
+    },
+    "depth_median_china_minus_pacific": {
+      "point": 7.700000000000003,
+      "ci95_lo": 5.539375,
+      "ci95_hi": 11.350000000000001,
+      "ci_excludes_zero": true
+    },
+    "dist_median_china_minus_pacific": {
+      "point": 68.19033292692494,
+      "ci95_lo": 64.48045529864014,
+      "ci95_hi": 72.86892987032003,
+      "ci_excludes_zero": true
+    },
+    "middeep_rate_china_minus_pacific": {
+      "point": 0.07460382785898093,
+      "ci95_lo": 0.05757557378895656,
+      "ci95_hi": 0.09149776462739456,
+      "ci_excludes_zero": true
+    },
+    "b_mle_china_minus_pacific": {
+      "point": 0.02464487538043214,
+      "ci95_lo": -0.027752233527828893,
+      "ci95_hi": 0.07455974270335179,
+      "ci_excludes_zero": false
+    },
+    "period": "1965_2024",
+    "mode": "inclusive",
+    "note": "sensitivity: overlap counted in both regions"
+  },
+  "2025_2026|exclusive": {
+    "n_china": 128,
+    "n_pacific": 61,
+    "n_boot": 10000,
+    "seed": 2043,
+    "mag_median_china_minus_pacific": {
+      "point": 0.0,
+      "ci95_lo": -0.09999999999999964,
+      "ci95_hi": 0.10000000000000053,
+      "ci_excludes_zero": false
+    },
+    "depth_median_china_minus_pacific": {
+      "point": 11.298999999999998,
+      "ci95_lo": 1.0,
+      "ci95_hi": 17.767037499999947,
+      "ci_excludes_zero": true
+    },
+    "dist_median_china_minus_pacific": {
+      "point": 78.47957545040735,
+      "ci95_lo": 52.17176701920554,
+      "ci95_hi": 101.65231103397704,
+      "ci_excludes_zero": true
+    },
+    "middeep_rate_china_minus_pacific": {
+      "point": 0.11565061475409835,
+      "ci95_lo": 0.03598872950819672,
+      "ci95_hi": 0.19377561475409835,
+      "ci_excludes_zero": true
+    },
+    "b_mle_china_minus_pacific": {
+      "point": -0.2488256022256199,
+      "ci95_lo": -0.5858943547276664,
+      "ci95_hi": 0.05666359274684117,
+      "ci_excludes_zero": false
+    },
+    "period": "2025_2026",
+    "mode": "exclusive",
+    "note": "primary: mutually exclusive samples; overlap excluded"
+  },
+  "2025_2026|inclusive": {
+    "n_china": 129,
+    "n_pacific": 62,
+    "n_boot": 10000,
+    "seed": 2043,
+    "mag_median_china_minus_pacific": {
+      "point": 0.0,
+      "ci95_lo": -0.09999999999999964,
+      "ci95_hi": 0.10000000000000053,
+      "ci_excludes_zero": false
+    },
+    "depth_median_china_minus_pacific": {
+      "point": 11.9905,
+      "ci95_lo": 0.6799999999999997,
+      "ci95_hi": 18.0,
+      "ci_excludes_zero": true
+    },
+    "dist_median_china_minus_pacific": {
+      "point": 78.16951435165495,
+      "ci95_lo": 52.17790590543125,
+      "ci95_hi": 100.41713169712793,
+      "ci_excludes_zero": true
+    },
+    "middeep_rate_china_minus_pacific": {
+      "point": 0.11502875718929734,
+      "ci95_lo": 0.036884221055263816,
+      "ci95_hi": 0.19131345336334063,
+      "ci_excludes_zero": true
+    },
+    "b_mle_china_minus_pacific": {
+      "point": -0.23488995282951297,
+      "ci95_lo": -0.5641516066220218,
+      "ci95_hi": 0.06482166008905622,
+      "ci_excludes_zero": false
+    },
+    "period": "2025_2026",
+    "mode": "inclusive",
+    "note": "sensitivity: overlap counted in both regions"
+  }
+}

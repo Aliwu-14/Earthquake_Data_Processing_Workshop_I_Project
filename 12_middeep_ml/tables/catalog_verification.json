@@ -1,0 +1,115 @@
+{
+  "catalog_1965_2024": {
+    "got": {
+      "all": 28044,
+      "china_rectangle": 4220,
+      "pacific": 2188,
+      "overlap": 74,
+      "union": 6334
+    },
+    "expected": {
+      "all": 28044,
+      "china_rectangle": 4220,
+      "pacific": 2188,
+      "overlap": 74,
+      "union": 6334
+    },
+    "ok": true
+  },
+  "catalog_2025_2026": {
+    "got": {
+      "all": 949,
+      "china_rectangle": 129,
+      "pacific": 62,
+      "overlap": 1,
+      "union": 190
+    },
+    "expected": {
+      "all": 949,
+      "china_rectangle": 129,
+      "pacific": 62,
+      "overlap": 1,
+      "union": 190
+    },
+    "ok": true
+  },
+  "supervised_n": {
+    "got": 6524,
+    "expected": 6524,
+    "ok": true
+  },
+  "train_n": {
+    "got": 4558,
+    "expected": 4558,
+    "ok": true
+  },
+  "train_prevalence": {
+    "got": 0.15884159719175076,
+    "expected": 0.15884159719175076,
+    "ok": true
+  },
+  "missing_depth": {
+    "got": 0,
+    "expected": 0,
+    "ok": true
+  },
+  "y_matches_depth": {
+    "ok": true
+  },
+  "union_negative_depth": {
+    "got": [
+      "ak9996r8tfqa",
+      "hv19743383"
+    ],
+    "expected": [
+      "hv19743383",
+      "ak9996r8tfqa"
+    ],
+    "ok": true,
+    "y_all_zero": true
+  },
+  "split_n": {
+    "train": 4558,
+    "val": 1133,
+    "test": 467,
+    "holdout": 366
+  },
+  "overlap": {
+    "n": 75,
+    "n_middeep": 0,
+    "all_shallow": true,
+    "holdout_ids": [
+      "us6000mwf5",
+      "us7000twg9"
+    ]
+  },
+  "slice_2025_2026": {
+    "n_union": 190,
+    "n_china": 129,
+    "n_pacific": 62,
+    "n_overlap": 1,
+    "n_2026": 82,
+    "ok": true
+  },
+  "no_depth_in_full_features": {
+    "ok": true
+  },
+  "plate_missing": {
+    "got": 0,
+    "ok": true
+  },
+  "plates": [
+    "Amur",
+    "Burma",
+    "Eurasia",
+    "India",
+    "Mariana",
+    "Okhotsk",
+    "Okinawa",
+    "Pacific",
+    "Philippine Sea",
+    "Sunda",
+    "Yangtze"
+  ],
+  "ok": true
+}

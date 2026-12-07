@@ -1,0 +1,412 @@
+{
+  "question": "Among already-occurred M>=5.5 earthquakes, what stable differences exist between the China rectangle and the Pacific plate in magnitude-frequency, depth, and distance to the plate boundary?",
+  "not_a_forecast": true,
+  "catalog_verification_ok": true,
+  "locked_counts": {
+    "1965_2024": {
+      "all": 28044,
+      "china_rectangle": 4220,
+      "pacific": 2188,
+      "overlap": 74,
+      "union": 6334
+    },
+    "2025_2026": {
+      "all": 949,
+      "china_rectangle": 129,
+      "pacific": 62,
+      "overlap": 1,
+      "union": 190,
+      "year_2025": 514,
+      "year_2026": 435
+    }
+  },
+  "negative_depth": [
+    {
+      "id": "hv19743383",
+      "depth": -0.669,
+      "year": 1974,
+      "in_china_rectangle": false,
+      "in_pacific": true,
+      "mag": 5.51
+    },
+    {
+      "id": "ak9996r8tfqa",
+      "depth": -3.0,
+      "year": 1999,
+      "in_china_rectangle": false,
+      "in_pacific": true,
+      "mag": 5.6
+    }
+  ],
+  "distance_definition": "Reused dist_to_plate_boundary_km from the mid/deep supervised table; great-circle distance to PB2002 boundaries densified at ~2 km (meta: /workspace/09_depth_source/tables/pb2002_boundary_xyz_meta.json).",
+  "holdout_endtime": "2026-11-26T07:43:30Z",
+  "year_2026_incomplete": true,
+  "seed": 2043,
+  "n_boot": 10000,
+  "Mc_primary": 5.5,
+  "b_method": "Aki-Utsu MLE with Utsu/Tinti-Mulargia binning correction dM=0.1; 95% bootstrap percentile CI; Shi-Bolt SE also reported",
+  "tests_primary_mode": "exclusive (china_only vs pacific_only); independence caveat: earthquakes cluster, p-values are descriptive",
+  "main_1965_2024": {
+    "china_rectangle": {
+      "n": 4220,
+      "mag_median": {
+        "point": 5.765,
+        "ci95_lo": 5.705,
+        "ci95_hi": 5.8
+      },
+      "depth_median": {
+        "point": 32.2,
+        "ci95_lo": 31.0,
+        "ci95_hi": 33.0
+      },
+      "dist_median": {
+        "point": 103.70999656895171,
+        "ci95_lo": 100.74099738834164,
+        "ci95_hi": 107.8376395657617
+      },
+      "middeep_rate": {
+        "point": 0.1760663507109005,
+        "ci95_lo": 0.1646919431279621,
+        "ci95_hi": 0.1876777251184834
+      },
+      "b_mle": {
+        "point": 1.0061722959525872,
+        "ci95_lo": 0.9774250067267659,
+        "ci95_hi": 1.0357527000165734
+      }
+    },
+    "pacific": {
+      "n": 2188,
+      "mag_median": {
+        "point": 5.78,
+        "ci95_lo": 5.7,
+        "ci95_hi": 5.8
+      },
+      "depth_median": {
+        "point": 24.5,
+        "ci95_lo": 21.0,
+        "ci95_hi": 26.5
+      },
+      "dist_median": {
+        "point": 35.51966364202677,
+        "ci95_lo": 33.649398534892484,
+        "ci95_hi": 37.68836119087302
+      },
+      "middeep_rate": {
+        "point": 0.10146252285191956,
+        "ci95_lo": 0.08912248628884827,
+        "ci95_hi": 0.11425959780621572
+      },
+      "b_mle": {
+        "point": 0.981527420572155,
+        "ci95_lo": 0.9411441679046788,
+        "ci95_hi": 1.0248022167663582
+      }
+    },
+    "overlap": {
+      "n": 74,
+      "all_shallow": true,
+      "mag_median": {
+        "point": 5.8,
+        "ci95_lo": 5.7,
+        "ci95_hi": 6.1
+      },
+      "depth_median": {
+        "point": 17.0,
+        "ci95_lo": 14.0,
+        "ci95_hi": 22.35
+      },
+      "dist_median": {
+        "point": 34.38597758454409,
+        "ci95_lo": 31.32812139682404,
+        "ci95_hi": 42.6021160098543
+      },
+      "middeep_rate": {
+        "point": 0.0,
+        "ci95_lo": 0.0,
+        "ci95_hi": 0.0
+      },
+      "b_mle": {
+        "point": 0.8338814649932708,
+        "ci95_lo": 0.6811740496151043,
+        "ci95_hi": 1.0499286821241969
+      }
+    },
+    "union": {
+      "n": 6334,
+      "mag_median": {
+        "point": 5.77,
+        "ci95_lo": 5.71,
+        "ci95_hi": 5.8
+      },
+      "depth_median": {
+        "point": 30.6,
+        "ci95_lo": 30.0,
+        "ci95_hi": 31.6
+      },
+      "dist_median": {
+        "point": 73.6175829003151,
+        "ci95_lo": 70.88124775189718,
+        "ci95_hi": 76.41439197447599
+      },
+      "middeep_rate": {
+        "point": 0.1523523839595832,
+        "ci95_lo": 0.14382696558257024,
+        "ci95_hi": 0.16150931480896746
+      },
+      "b_mle": {
+        "point": 0.9999132146791415,
+        "ci95_lo": 0.9763686392716255,
+        "ci95_hi": 1.0242593202897559
+      }
+    },
+    "differences_exclusive": {
+      "n_china": 4146,
+      "n_pacific": 2114,
+      "n_boot": 10000,
+      "seed": 2043,
+      "mag_median_china_minus_pacific": {
+        "point": -0.009999999999999787,
+        "ci95_lo": -0.08999999999999986,
+        "ci95_hi": 0.08999999999999986,
+        "ci_excludes_zero": false
+      },
+      "depth_median_china_minus_pacific": {
+        "point": 7.75,
+        "ci95_lo": 4.800000000000001,
+        "ci95_hi": 11.0,
+        "ci_excludes_zero": true
+      },
+      "dist_median_china_minus_pacific": {
+        "point": 70.58673668124564,
+        "ci95_lo": 66.00758536387532,
+        "ci95_hi": 74.79651616969046,
+        "ci_excludes_zero": true
+      },
+      "middeep_rate_china_minus_pacific": {
+        "point": 0.07419468491817809,
+        "ci95_lo": 0.05651414364348396,
+        "ci95_hi": 0.0918467424347184,
+        "ci_excludes_zero": true
+      },
+      "b_mle_china_minus_pacific": {
+        "point": 0.02224777110042575,
+        "ci95_lo": -0.031040730985250838,
+        "ci95_hi": 0.07306135974338292,
+        "ci_excludes_zero": false
+      },
+      "period": "1965_2024",
+      "mode": "exclusive",
+      "note": "primary: mutually exclusive samples; overlap excluded"
+    },
+    "differences_inclusive": {
+      "n_china": 4220,
+      "n_pacific": 2188,
+      "n_boot": 10000,
+      "seed": 2043,
+      "mag_median_china_minus_pacific": {
+        "point": -0.015000000000000568,
+        "ci95_lo": -0.08999999999999986,
+        "ci95_hi": 0.08999999999999986,
+        "ci_excludes_zero": false
+      },
+      "depth_median_china_minus_pacific": {
+        "point": 7.700000000000003,
+        "ci95_lo": 5.539375,
+        "ci95_hi": 11.350000000000001,
+        "ci_excludes_zero": true
+      },
+      "dist_median_china_minus_pacific": {
+        "point": 68.19033292692494,
+        "ci95_lo": 64.48045529864014,
+        "ci95_hi": 72.86892987032003,
+        "ci_excludes_zero": true
+      },
+      "middeep_rate_china_minus_pacific": {
+        "point": 0.07460382785898093,
+        "ci95_lo": 0.05757557378895656,
+        "ci95_hi": 0.09149776462739456,
+        "ci_excludes_zero": true
+      },
+      "b_mle_china_minus_pacific": {
+        "point": 0.02464487538043214,
+        "ci95_lo": -0.027752233527828893,
+        "ci95_hi": 0.07455974270335179,
+        "ci_excludes_zero": false
+      },
+      "period": "1965_2024",
+      "mode": "inclusive",
+      "note": "sensitivity: overlap counted in both regions"
+    }
+  },
+  "holdout_2025_2026": {
+    "n_union": 190,
+    "n_china": 129,
+    "n_pacific": 62,
+    "n_overlap": 1,
+    "overlap_id": "us7000twg9",
+    "year_2026_incomplete": true,
+    "china_rectangle": {
+      "mag_median": {
+        "point": 5.7,
+        "ci95_lo": 5.7,
+        "ci95_hi": 5.8
+      },
+      "depth_median": {
+        "point": 22.788,
+        "ci95_lo": 16.505,
+        "ci95_hi": 29.0
+      },
+      "dist_median": {
+        "point": 109.15966032053922,
+        "ci95_lo": 89.30432696936167,
+        "ci95_hi": 128.25682833482537
+      },
+      "middeep_rate": {
+        "point": 0.14728682170542637,
+        "ci95_lo": 0.09302325581395349,
+        "ci95_hi": 0.20930232558139536
+      },
+      "b_mle": {
+        "point": 1.0140088355750148,
+        "ci95_lo": 0.8572913261747432,
+        "ci95_hi": 1.2380991859783306
+      }
+    },
+    "pacific": {
+      "mag_median": {
+        "point": 5.7,
+        "ci95_lo": 5.6,
+        "ci95_hi": 5.8
+      },
+      "depth_median": {
+        "point": 10.7975,
+        "ci95_lo": 10.0,
+        "ci95_hi": 21.0
+      },
+      "dist_median": {
+        "point": 30.990145968884267,
+        "ci95_lo": 20.2612585367264,
+        "ci95_hi": 48.74389326908795
+      },
+      "middeep_rate": {
+        "point": 0.03225806451612903,
+        "ci95_lo": 0.0,
+        "ci95_hi": 0.08064516129032258
+      },
+      "b_mle": {
+        "point": 1.2488987884045277,
+        "ci95_lo": 1.0428449991480109,
+        "ci95_hi": 1.5333859839408663
+      }
+    }
+  },
+  "directional_consistency": [
+    {
+      "stat": "mag_median",
+      "main_china": 5.765,
+      "main_pacific": 5.78,
+      "main_diff_china_minus_pacific": -0.015000000000000568,
+      "hold_china": 5.7,
+      "hold_pacific": 5.7,
+      "hold_diff_china_minus_pacific": 0.0,
+      "same_sign": false
+    },
+    {
+      "stat": "depth_median",
+      "main_china": 32.2,
+      "main_pacific": 24.5,
+      "main_diff_china_minus_pacific": 7.700000000000003,
+      "hold_china": 22.788,
+      "hold_pacific": 10.7975,
+      "hold_diff_china_minus_pacific": 11.9905,
+      "same_sign": true
+    },
+    {
+      "stat": "dist_median_km",
+      "main_china": 103.70999656895171,
+      "main_pacific": 35.51966364202677,
+      "main_diff_china_minus_pacific": 68.19033292692494,
+      "hold_china": 109.15966032053922,
+      "hold_pacific": 30.990145968884267,
+      "hold_diff_china_minus_pacific": 78.16951435165495,
+      "same_sign": true
+    },
+    {
+      "stat": "middeep_rate",
+      "main_china": 0.1760663507109005,
+      "main_pacific": 0.10146252285191956,
+      "main_diff_china_minus_pacific": 0.07460382785898093,
+      "hold_china": 0.14728682170542637,
+      "hold_pacific": 0.03225806451612903,
+      "hold_diff_china_minus_pacific": 0.11502875718929734,
+      "same_sign": true
+    },
+    {
+      "stat": "b_mle_Mc55",
+      "main_china": 1.0061722959525872,
+      "main_pacific": 0.981527420572155,
+      "main_diff_china_minus_pacific": 0.02464487538043214,
+      "hold_china": 1.0140088355750148,
+      "hold_pacific": 1.2488987884045277,
+      "hold_diff_china_minus_pacific": -0.23488995282951297,
+      "same_sign": false
+    }
+  ],
+  "middeep_ml_quote": {
+    "source": "/workspace/09_depth_source/tables/metrics.json",
+    "task": "occurrence-conditional P(depth>=70 km | event already occurred); not occurrence prediction",
+    "panel": "union official test (2017-2022)",
+    "constant_brier": 0.130427,
+    "location_logistic_brier": 0.127647,
+    "random_forest": {
+      "brier": 0.081705,
+      "rel_ll": 74.9,
+      "pr_auc": 0.7
+    },
+    "xgboost": {
+      "brier": 0.067129,
+      "rel_ll": 101.2,
+      "pr_auc": 0.784
+    }
+  },
+  "default_depth_flags": {
+    "note": "USGS/ISC catalogs often assign placeholder depths of 10 km or 33 km. Pacific has a higher share of exact 10 km depths, which pulls its median depth downward. Mid/deep rates (depth>=70) are unaffected. After dropping exact 10 km events, 1965-2024 median depth is 33.0 km in both the China rectangle and the Pacific plate.",
+    "main_1965_2024": {
+      "china_rectangle": {
+        "n": 4220,
+        "n_depth_eq_10": 426,
+        "frac_depth_eq_10": 0.1009478672985782,
+        "n_depth_eq_33": 443,
+        "frac_depth_eq_33": 0.10497630331753555,
+        "depth_median_all": 32.2,
+        "depth_median_excluding_exact_10": 33.0
+      },
+      "pacific": {
+        "n": 2188,
+        "n_depth_eq_10": 581,
+        "frac_depth_eq_10": 0.2655393053016453,
+        "n_depth_eq_33": 279,
+        "frac_depth_eq_33": 0.12751371115173674,
+        "depth_median_all": 24.5,
+        "depth_median_excluding_exact_10": 33.0
+      }
+    },
+    "holdout_2025_2026": {
+      "china_rectangle": {
+        "n": 129,
+        "n_depth_eq_10": 28,
+        "frac_depth_eq_10": 0.21705426356589147,
+        "depth_median_all": 22.788,
+        "depth_median_excluding_exact_10": 29.0
+      },
+      "pacific": {
+        "n": 62,
+        "n_depth_eq_10": 29,
+        "frac_depth_eq_10": 0.46774193548387055,
+        "depth_median_all": 10.7975,
+        "depth_median_excluding_exact_10": 33.0
+      }
+    }
+  }
+}

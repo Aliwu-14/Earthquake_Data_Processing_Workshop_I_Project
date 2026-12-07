@@ -41,6 +41,12 @@ def _plotly_js_path() -> Path:
 
 
 def load_joined() -> tuple[pd.DataFrame, dict]:
+    """Read the locked prediction table and left-join magnitude by event id.
+
+    Returns:
+        The joined frame and a small count report. Missing magnitudes stay
+        missing.
+    """
     pred = pd.read_csv(PRED_PATH)
     mag = pd.read_csv(SUP_PATH, usecols=["id", "mag"])
     if mag["id"].duplicated().any():
@@ -65,12 +71,14 @@ def load_joined() -> tuple[pd.DataFrame, dict]:
 
 
 def _round_or_none(v, ndigits):
+    """Round a finite number, or return None when the value is missing."""
     if v is None or (isinstance(v, float) and math.isnan(v)):
         return None
     return round(float(v), ndigits)
 
 
 def compact_payload(df: pd.DataFrame, boundaries: dict) -> dict:
+    """Pack events and boundary coordinates into the JSON the page embeds."""
     plates = sorted(df["PB2002_plate"].astype(str).unique())
     plate_index = {p: i for i, p in enumerate(plates)}
     split_index = {s: i for i, s in enumerate(SPLIT_ORDER)}
@@ -106,6 +114,7 @@ def compact_payload(df: pd.DataFrame, boundaries: dict) -> dict:
 
 
 def _sep_xy(segments):
+    """Flatten line segments into x and y lists, with None between segments."""
     lon, lat = [], []
     for seg in segments:
         if lon:
@@ -118,6 +127,7 @@ def _sep_xy(segments):
 
 
 def load_boundaries(path: Path = BOUNDARY_PATH) -> dict:
+    """Read PB2002 GeoJSON boundaries in the standard frame and a 0–360 frame."""
     with path.open(encoding="utf-8") as f:
         geo = json.load(f)
     segs_std = []
@@ -147,6 +157,11 @@ def load_boundaries(path: Path = BOUNDARY_PATH) -> dict:
 
 
 def build_html(df: pd.DataFrame, out_path: Path = OUT_HTML) -> dict:
+    """Inject the payload and Plotly.js into the Chinese template and write HTML.
+
+    Returns:
+        File size and event count for the written page.
+    """
     boundaries = load_boundaries()
     payload = compact_payload(df, boundaries)
     template = TEMPLATE.read_text(encoding="utf-8")
@@ -171,6 +186,7 @@ def build_html(df: pd.DataFrame, out_path: Path = OUT_HTML) -> dict:
 
 
 def main() -> dict:
+    """Build the Chinese offline page from the locked tables and print a report."""
     df, join_report = load_joined()
     html_report = build_html(df)
     report = {**join_report, **html_report}

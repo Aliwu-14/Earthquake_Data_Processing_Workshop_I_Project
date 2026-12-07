@@ -12,14 +12,17 @@ OUT = ROOT / "12_middeep_ml.ipynb"
 
 
 def md(text: str):
+    """Return a markdown notebook cell."""
     return nbf.v4.new_markdown_cell(text)
 
 
 def code(text: str):
+    """Return a code notebook cell with trailing whitespace stripped from the source."""
     return nbf.v4.new_code_cell(text.strip() + "\n")
 
 
 def build() -> nbf.NotebookNode:
+    """Assemble the mid/deep model notebook without executing it."""
     nb = nbf.v4.new_notebook()
     nb["metadata"] = {
         "kernelspec": {"display_name": "Python 3", "language": "python", "name": "python3"},
@@ -46,11 +49,18 @@ import numpy as np
 import pandas as pd
 from IPython.display import Image, display, Markdown
 
-ROOT = Path(".").resolve()
-if not (ROOT / "tables").is_dir():
-    alt = Path("12_middeep_ml")
-    if (alt / "tables").is_dir():
-        ROOT = alt.resolve()
+def _package_dir(folder):
+    here = Path.cwd().resolve()
+    candidates = [here, here / folder]
+    candidates += [parent / folder for parent in here.parents]
+    for item in candidates:
+        if (item / "tables").is_dir() and item.name == folder:
+            return item
+    raise FileNotFoundError(
+        f"{folder}/tables not found; run from the repo root or that folder"
+    )
+
+ROOT = _package_dir("12_middeep_ml")
 TAB, FIG = ROOT / "tables", ROOT / "figures"
 
 ver = json.loads((TAB / "catalog_verification.json").read_text())
@@ -224,6 +234,11 @@ display(Image(FIG / "fig08_prediction_maps.png"))
 
 
 def main():
+    """Write the notebook and execute it in place.
+
+    Running this replaces the saved notebook outputs. The committed notebook
+    is the record of the locked run.
+    """
     nb = build()
     client = NotebookClient(
         nb,

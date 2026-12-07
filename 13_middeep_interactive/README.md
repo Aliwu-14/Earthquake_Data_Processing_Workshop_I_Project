@@ -14,6 +14,8 @@ python build_dashboard.py
 python build_dashboard_en.py
 ```
 
+两条命令都可以在仓库根目录或本目录运行。脚本用 `__file__` 定位本目录，并读取仓库里已有的 `12_middeep_ml/tables/predictions_union.csv`、`09_depth_source/tables/supervised_union.csv` 和 `07_external/context/tectonicplates/GeoJSON/PB2002_boundaries.json`。Plotly.js 取自当前环境已安装的 `plotly` 包。英文脚本只写出 `middeep_interactive_dashboard_en.html`，不覆盖中文页。已提交的两个 HTML 就是页面本身，不必为了打开而重新生成。
+
 ## 默认视图
 
 两页打开后默认都是 **检验 + 后续检验**（n=833），两个区域都显示，板块不限，概率阈值 0.50，不勾选“突出显示不一致”，也不预先筛距离箱。页上抄录的头条指标对应 2017–2022 检验集；2026 年不完整。

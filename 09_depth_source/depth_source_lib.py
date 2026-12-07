@@ -17,7 +17,7 @@ import pandas as pd
 from scipy.spatial import cKDTree
 from sklearn.metrics import average_precision_score, roc_auc_score
 
-# Paths are relative to this repository, not a fixed /workspace checkout.
+# Paths are relative to this repository.
 REPO = Path(__file__).resolve().parents[1]
 ROOT = Path(__file__).resolve().parent
 CAT = REPO / "07_external" / "catalogs"
@@ -81,6 +81,7 @@ class CountMismatchError(RuntimeError):
 
 
 def sha256_file(path: Path) -> str:
+    """Return the SHA-256 hex digest of a file."""
     h = hashlib.sha256()
     with path.open("rb") as f:
         for chunk in iter(lambda: f.read(1 << 20), b""):
@@ -95,6 +96,7 @@ def wrap_lon(lon) -> np.ndarray:
 
 
 def lon_trig(lon) -> tuple[np.ndarray, np.ndarray]:
+    """Return sine and cosine of longitude after wrapping it to [-180, 180)."""
     lon_w = wrap_lon(lon)
     rad = np.radians(lon_w)
     return np.sin(rad), np.cos(rad)
@@ -113,6 +115,10 @@ def in_china_rectangle(lon, lat, coord_invalid=None) -> np.ndarray:
 
 
 def depth_class(depth) -> str:
+    """Label one depth as missing, negative, shallow, intermediate, or deep.
+
+    Shallow is depth < 70 km, intermediate is 70–300 km, and deep is > 300 km.
+    """
     if pd.isna(depth):
         return "missing"
     if depth < 0:
@@ -125,6 +131,7 @@ def depth_class(depth) -> str:
 
 
 def assign_split(t: pd.Series) -> pd.Series:
+    """Assign train, val, test, or holdout from the locked UTC cut points."""
     t = pd.to_datetime(t, utc=True)
     out = pd.Series(pd.NA, index=t.index, dtype="object")
     out.loc[(t >= T0) & (t < T_VAL)] = "train"
@@ -135,10 +142,12 @@ def assign_split(t: pd.Series) -> pd.Series:
 
 
 def clip_prob(p: np.ndarray, floor: float = PROB_FLOOR) -> np.ndarray:
+    """Clip probabilities into [floor, 1 - floor]."""
     return np.clip(np.asarray(p, dtype=float), floor, 1.0 - floor)
 
 
 def _lonlat_to_xyz(lon: np.ndarray, lat: np.ndarray) -> np.ndarray:
+    """Map longitude and latitude to unit-sphere XYZ."""
     lon_r = np.radians(wrap_lon(lon))
     lat_r = np.radians(np.asarray(lat, dtype=float))
     cl = np.cos(lat_r)
@@ -184,6 +193,14 @@ def densify_pb_boundaries(step_km: float = PB_DENSIFY_STEP_KM) -> np.ndarray:
 
 
 def load_or_build_boundary_xyz(step_km: float = PB_DENSIFY_STEP_KM) -> np.ndarray:
+    """Load the cached densified PB2002 boundary, or rebuild it if the hash mismatches.
+
+    Args:
+        step_km: Great-circle spacing used for the cache file name.
+
+    Returns:
+        Unit-sphere XYZ points of the densified boundary.
+    """
     cache = ROOT / "tables" / f"pb2002_boundary_xyz_step{step_km:g}km.npy"
     meta = ROOT / "tables" / "pb2002_boundary_xyz_meta.json"
     if cache.exists() and meta.exists():
@@ -205,6 +222,7 @@ def load_or_build_boundary_xyz(step_km: float = PB_DENSIFY_STEP_KM) -> np.ndarra
 
 
 def dist_to_plate_boundary_km(lon, lat, step_km: float = PB_DENSIFY_STEP_KM) -> np.ndarray:
+    """Great-circle distance in km from each point to the densified PB2002 boundary."""
     xyz_line = load_or_build_boundary_xyz(step_km=step_km)
     tree = cKDTree(xyz_line)
     xyz_c = _lonlat_to_xyz(np.asarray(lon, dtype=float), np.asarray(lat, dtype=float))
@@ -256,6 +274,16 @@ def assign_pb2002_plates(df: pd.DataFrame) -> pd.DataFrame:
 
 
 def attach_region_flags(df: pd.DataFrame, plate_col_ready: bool = False) -> pd.DataFrame:
+    """Add China-rectangle, Pacific, overlap, and union membership columns.
+
+    Args:
+        df: Event table with latitude and longitude.
+        plate_col_ready: When True, reuse an existing plate flag instead of
+            running point-in-polygon.
+
+    Returns:
+        Copy of df with membership columns.
+    """
     out = df.copy()
     if "flag_coord_invalid" not in out.columns:
         out["flag_coord_invalid"] = (
@@ -293,6 +321,7 @@ def attach_region_flags(df: pd.DataFrame, plate_col_ready: bool = False) -> pd.D
 
 
 def attach_location_features(df: pd.DataFrame) -> pd.DataFrame:
+    """Add latitude, wrapped-longitude trig features, and boundary distance."""
     out = df.copy()
     out["lat"] = out["latitude"].astype(float)
     s, c = lon_trig(out["longitude"])
@@ -344,6 +373,17 @@ def load_four_windows_1965_2024() -> pd.DataFrame:
 
 
 def verify_locked_1965_2024(df: pd.DataFrame) -> dict:
+    """Check region counts against the locked 1965–2024 totals.
+
+    Args:
+        df: Catalog with membership flags.
+
+    Raises:
+        CountMismatchError: If any locked count differs.
+
+    Returns:
+        The observed count dictionary.
+    """
     n_all = len(df)
     n_ch = int(df["in_china_rectangle"].sum())
     n_pa = int(df["in_pacific"].sum())
@@ -356,6 +396,11 @@ def verify_locked_1965_2024(df: pd.DataFrame) -> dict:
 
 
 def rebuild_main_catalog() -> tuple[pd.DataFrame, dict]:
+    """Rebuild the 1965–2024 catalog and align flags with the membership table.
+
+    Returns:
+        The event table and a notes dictionary of the count checks.
+    """
     ev = load_four_windows_1965_2024()
     ev = attach_region_flags(ev, plate_col_ready=False)
     mem = pd.read_csv(MEMBERSHIP)
@@ -422,6 +467,12 @@ def rebuild_main_catalog() -> tuple[pd.DataFrame, dict]:
 
 
 def load_holdout_2025_2026() -> tuple[pd.DataFrame, dict]:
+    """Load the official 2025–2026 holdout after checking its locked SHA-256.
+
+    Returns:
+        The filtered event table and a notes dictionary. Count differences
+        versus the previously recorded totals are stored in the notes.
+    """
     digest = sha256_file(HOLDOUT_CSV)
     if digest != HOLDOUT_SHA256:
         raise CountMismatchError(f"Holdout sha256 {digest} != locked {HOLDOUT_SHA256}")
@@ -492,6 +543,7 @@ def load_holdout_2025_2026() -> tuple[pd.DataFrame, dict]:
 
 
 def region_split_counts(df: pd.DataFrame) -> pd.DataFrame:
+    """Count events and the mid/deep rate by region and time split."""
     rows = []
     regions = {
         "all": pd.Series(True, index=df.index),
@@ -525,6 +577,11 @@ def region_split_counts(df: pd.DataFrame) -> pd.DataFrame:
 
 
 def build_supervised(union_frames: list[pd.DataFrame]) -> pd.DataFrame:
+    """Stack union events, drop missing depth, and attach model features.
+
+    Returns:
+        One row per event id, with y = 1 when depth is at least 70 km.
+    """
     ev = pd.concat(union_frames, ignore_index=True, sort=False)
     ev = ev.loc[ev["in_union"]].copy()
     ev["id"] = ev["id"].astype(str)
@@ -543,6 +600,12 @@ def build_supervised(union_frames: list[pd.DataFrame]) -> pd.DataFrame:
 
 
 def score_binary(y, p, p_const, p_loc, name: str) -> dict:
+    """Score one probability column against constant and location baselines.
+
+    Returns:
+        Brier score, log-likelihood differences, PR-AUC, and related fields.
+        ``relll_vs_const`` is the difference of log-likelihoods, not a ratio.
+    """
     yt = np.asarray(y).ravel().astype(int)
     pt = clip_prob(np.asarray(p).ravel())
     pc = clip_prob(np.asarray(p_const).ravel())
@@ -585,6 +648,7 @@ def score_binary(y, p, p_const, p_loc, name: str) -> dict:
 
 
 def calibration_table(y, p, n_bins: int = 10) -> pd.DataFrame:
+    """Bin predicted probabilities and compare them with the observed frequency."""
     yt = np.asarray(y).ravel().astype(int)
     pt = clip_prob(np.asarray(p).ravel())
     qs = np.unique(np.quantile(pt, np.linspace(0, 1, n_bins + 1)))

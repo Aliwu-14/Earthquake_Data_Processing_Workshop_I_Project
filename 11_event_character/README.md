@@ -8,7 +8,7 @@ BNBU DS 2043（2026 Fall）。这不是发生预测，也不使用 2°×30 天�
 
 ## 数据
 
-复用已锁定的并集目录与中深源监督表中的 `dist_to_plate_boundary_km`（到 PB2002 边界约 2 km 加密点的大圆距离），不覆盖 `/workspace/08_rate_forecast/`、`/workspace/09_depth_source/`、`/workspace/10_etas/`。
+复用已锁定的并集目录与中深源监督表中的 `dist_to_plate_boundary_km`（到 PB2002 边界约 2 km 加密点的大圆距离），不改写 `08_rate_forecast`、`09_depth_source`、`10_etas`。
 
 核对后的计数：
 
@@ -47,3 +47,13 @@ BNBU DS 2043（2026 Fall）。这不是发生预测，也不使用 2°×30 天�
 - `event_character_lib.py`、`run_analysis.py`：可复现计算
 - `tables/`：全部报告用数字（含 `key_numbers.json`、`catalog_verification.json`）
 - `figures/`：比较图、Gutenberg–Richter、深度–距离与地图
+
+## 运行
+
+在仓库根目录：
+
+```bash
+python 11_event_character/run_analysis.py
+```
+
+`event_character_lib.py` 用 `__file__` 定位本目录，只读 `09_depth_source/tables/` 里的锁定监督表和目录，以及 `07_external/context/tectonicplates/PB2002_boundaries.shp`。输出写在本目录的 `tables/` 和 `figures/`。笔记本从当前工作目录或上级目录找到本文件夹，用来阅读已经写好的表和图。已提交的表和图是锁定结果；不必为了交作业重跑。

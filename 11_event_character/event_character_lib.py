@@ -73,6 +73,7 @@ MIDDEEP_ML_QUOTE = {
 
 
 def region_mask(df: pd.DataFrame, key: str) -> pd.Series:
+    """Boolean mask for a named region, including china_only and pacific_only."""
     aliases = {
         "china_rectangle": "in_china_rectangle",
         "pacific": "in_pacific",
@@ -114,6 +115,7 @@ def load_union_events() -> tuple[pd.DataFrame, pd.DataFrame, dict]:
 
 
 def _count_block(df: pd.DataFrame) -> dict:
+    """Count all, China-rectangle, Pacific, overlap, and union rows."""
     return {
         "all": int(len(df)),
         "china_rectangle": int(df["in_china_rectangle"].sum()),
@@ -124,6 +126,11 @@ def _count_block(df: pd.DataFrame) -> dict:
 
 
 def verify_counts(main_cat: pd.DataFrame, hold_cat: pd.DataFrame, su: pd.DataFrame) -> dict:
+    """Compare catalog and supervised-table counts with the locked totals.
+
+    Returns:
+        A report whose ``ok`` field is True only when every check passes.
+    """
     main_counts = _count_block(main_cat)
     hold_counts = _count_block(hold_cat)
     hold_years = {int(k): int(v) for k, v in hold_cat["year"].value_counts().to_dict().items()}
@@ -178,6 +185,7 @@ def verify_counts(main_cat: pd.DataFrame, hold_cat: pd.DataFrame, su: pd.DataFra
 
 
 def quantile_summary(s: pd.Series) -> dict:
+    """Sample size and common quantiles for one numeric series."""
     s = pd.to_numeric(s, errors="coerce")
     return {
         "n": int(s.notna().sum()),
@@ -195,6 +203,7 @@ def quantile_summary(s: pd.Series) -> dict:
 
 
 def describe_region(df: pd.DataFrame, region_key: str, region_label: str, period: str) -> dict:
+    """Magnitude, depth, distance, and mid/deep-rate summary for one region."""
     mask = region_mask(df, region_key)
     sub = df.loc[mask]
     mid = sub["depth"] >= DEPTH_MIDDEEP_KM
@@ -311,6 +320,7 @@ def gr_least_squares(mags: np.ndarray, Mc: float = MC_PRIMARY, dM: float = DM, m
 
 
 def cumulative_gr(mags: np.ndarray, Mc: float = MC_PRIMARY, dM: float = DM) -> tuple[np.ndarray, np.ndarray]:
+    """Magnitude edges and cumulative counts N(M >= edge) at or above Mc."""
     m = np.asarray(mags, dtype=float)
     m = m[np.isfinite(m) & (m >= Mc)]
     if m.size == 0:
@@ -321,6 +331,7 @@ def cumulative_gr(mags: np.ndarray, Mc: float = MC_PRIMARY, dM: float = DM) -> t
 
 
 def percentile_ci(samples: np.ndarray, alpha: float = 0.05) -> tuple[float, float]:
+    """Two-sided percentile interval. The default is the central 95 percent."""
     samples = np.asarray(samples, dtype=float)
     samples = samples[np.isfinite(samples)]
     if samples.size == 0:
@@ -354,6 +365,7 @@ def bootstrap_region_stats(df: pd.DataFrame, n_boot: int = N_BOOT, seed: int = S
     boot_b[ok] = log10e / denom[ok]
 
     def pack(point, samples):
+        """Point estimate plus a percentile interval for one bootstrap sample."""
         lo, hi = percentile_ci(samples)
         return {"point": float(point), "ci95_lo": lo, "ci95_hi": hi}
 
@@ -386,6 +398,7 @@ def bootstrap_difference(
         return {}
 
     def arrays(df):
+        """Magnitude, depth, boundary distance, and mid/deep indicator arrays."""
         return (
             df["mag"].to_numpy(float),
             df["depth"].to_numpy(float),
@@ -399,9 +412,11 @@ def bootstrap_difference(
     ib = rng.integers(0, n_b, size=(n_boot, n_b))
 
     def diff_med(xa, xb, ia, ib):
+        """Bootstrap median of sample A minus the bootstrap median of sample B."""
         return np.median(xa[ia], axis=1) - np.median(xb[ib], axis=1)
 
     def b_of(mags, idx):
+        """Aki–Utsu b-value on each bootstrap draw, with Mc and the bin correction."""
         log10e = np.log10(np.e)
         mean_m = mags[idx].mean(axis=1)
         denom = mean_m - (MC_PRIMARY - DM / 2.0)
@@ -432,6 +447,7 @@ def bootstrap_difference(
 
 
 def two_sample_tests(a: np.ndarray, b: np.ndarray, name: str) -> dict:
+    """Two-sample KS, Mann–Whitney, and Cliff's delta on finite values."""
     a = np.asarray(a, dtype=float)
     b = np.asarray(b, dtype=float)
     a = a[np.isfinite(a)]
@@ -465,6 +481,7 @@ def two_sample_tests(a: np.ndarray, b: np.ndarray, name: str) -> dict:
 
 
 def proportion_test(count_a: int, n_a: int, count_b: int, n_b: int) -> dict:
+    """Fisher exact and chi-square tests for two mid/deep counts."""
     table = np.array([[count_a, n_a - count_a], [count_b, n_b - count_b]])
     # Fisher exact is exact for 2x2 under independence; chi2 also reported.
     odds, fisher_p = stats.fisher_exact(table, alternative="two-sided")
@@ -484,6 +501,7 @@ def proportion_test(count_a: int, n_a: int, count_b: int, n_b: int) -> dict:
 
 
 def middeep_rate_by_distance(df: pd.DataFrame, bins: list[float] | None = None) -> pd.DataFrame:
+    """Mid/deep rate in the locked distance bins (right-closed, lowest included)."""
     if bins is None:
         bins = [0, 25, 50, 100, 200, 500, 20000]
     labels = ["0-25", "25-50", "50-100", "100-200", "200-500", ">500"]
@@ -516,6 +534,7 @@ def middeep_rate_by_distance(df: pd.DataFrame, bins: list[float] | None = None) 
 
 
 def b_stability_table(mags: np.ndarray, mcs: list[float] | None = None) -> pd.DataFrame:
+    """Aki–Utsu and least-squares b-values across a list of Mc values."""
     if mcs is None:
         mcs = [5.5, 5.6, 5.7, 5.8, 5.9, 6.0, 6.2, 6.5]
     rows = []
@@ -527,6 +546,7 @@ def b_stability_table(mags: np.ndarray, mcs: list[float] | None = None) -> pd.Da
 
 
 def spears(df: pd.DataFrame) -> dict:
+    """Pearson and Spearman correlation of depth with boundary distance."""
     if len(df) < 3:
         return {"n": len(df), "pearson": np.nan, "spearman": np.nan, "spearman_p": np.nan}
     x = df["dist_to_plate_boundary_km"].to_numpy(float)

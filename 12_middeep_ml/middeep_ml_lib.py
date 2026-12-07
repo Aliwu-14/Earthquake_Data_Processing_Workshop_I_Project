@@ -74,6 +74,7 @@ LOCKED_09_HEADLINE_QUOTES = {
 
 
 def sha256_file(path: Path) -> str:
+    """Return the SHA-256 hex digest of a file."""
     h = hashlib.sha256()
     with path.open("rb") as f:
         for chunk in iter(lambda: f.read(1 << 20), b""):
@@ -82,6 +83,7 @@ def sha256_file(path: Path) -> str:
 
 
 def snapshot_dir(root: Path) -> dict:
+    """Hash every file under root, skipping __pycache__."""
     files = {}
     for p in sorted(root.rglob("*")):
         if p.is_file() and "__pycache__" not in p.parts:
@@ -93,6 +95,7 @@ def snapshot_dir(root: Path) -> dict:
 
 
 def assign_dist_bin(dist: pd.Series) -> pd.Series:
+    """Bin boundary distance with the same edges used in the event-level analysis."""
     return pd.cut(
         dist,
         bins=DIST_EDGES,
@@ -103,6 +106,7 @@ def assign_dist_bin(dist: pd.Series) -> pd.Series:
 
 
 def assign_region_group(df: pd.DataFrame) -> pd.Series:
+    """Label overlap, pacific_only, or china_only. Overlap is checked first."""
     return np.select(
         [
             df["in_overlap"].astype(bool),
@@ -115,6 +119,7 @@ def assign_region_group(df: pd.DataFrame) -> pd.Series:
 
 
 def attach_tectonic_labels(df: pd.DataFrame) -> pd.DataFrame:
+    """Add distance bin, region group, their interaction, and the 2025–2026 flag."""
     out = df.copy()
     out["dist_bin"] = assign_dist_bin(out["dist_to_plate_boundary_km"])
     out["region_group"] = assign_region_group(out)
@@ -131,6 +136,7 @@ def attach_tectonic_labels(df: pd.DataFrame) -> pd.DataFrame:
 
 
 def numeric_location_or_full(df: pd.DataFrame, cols: list[str]) -> pd.DataFrame:
+    """Return the requested numeric columns as float64, with flags cast to float."""
     x = df[cols].copy()
     for c in ["in_china_rectangle", "in_pacific", "in_overlap"]:
         if c in x.columns:
@@ -139,6 +145,7 @@ def numeric_location_or_full(df: pd.DataFrame, cols: list[str]) -> pd.DataFrame:
 
 
 def make_plate_encoder(drop: str | None = None) -> OneHotEncoder:
+    """One-hot encoder for PB2002 plate names. Unknown plates become zeros."""
     return OneHotEncoder(
         sparse_output=False,
         handle_unknown="ignore",
@@ -150,6 +157,11 @@ def make_plate_encoder(drop: str | None = None) -> OneHotEncoder:
 def transform_full_plus_plate(
     df: pd.DataFrame, encoder: OneHotEncoder
 ) -> tuple[np.ndarray, list[str]]:
+    """Stack the 09 numeric features with plate dummies.
+
+    Returns:
+        The design matrix and the column names.
+    """
     num = numeric_location_or_full(df, FULL_FEATURES)
     enc = encoder.transform(df[["PB2002_plate"]])
     names = list(FULL_FEATURES) + list(encoder.get_feature_names_out(["PB2002_plate"]))
@@ -158,6 +170,7 @@ def transform_full_plus_plate(
 
 
 def fit_plate_encoder(train_df: pd.DataFrame, drop: str | None = None) -> OneHotEncoder:
+    """Fit a plate one-hot encoder on the training events."""
     enc = make_plate_encoder(drop=drop)
     enc.fit(train_df[["PB2002_plate"]])
     return enc
@@ -219,6 +232,11 @@ def fit_tectonic_encoder(
 
 
 def transform_tectonic(df: pd.DataFrame, bundle: dict) -> tuple[np.ndarray, list[str]]:
+    """Apply a fitted tectonic encoder bundle.
+
+    Returns:
+        The design matrix and the column names.
+    """
     labeled = attach_tectonic_labels(df)
     X = bundle["cell_enc"].transform(labeled[["dist_region"]])
     names = list(bundle["cell_enc"].get_feature_names_out(["dist_region"]))
@@ -233,12 +251,14 @@ class DFModel:
     """Thin wrapper so saved models accept a DataFrame in predict_proba."""
 
     def __init__(self, estimator, kind: str, extras: dict | None = None):
+        """Store an estimator, its kind name, and optional encoders."""
         self.estimator = estimator
         self.kind = kind
         self.extras = extras or {}
         self.feature_names_ = list(self.extras.get("feature_names", []))
 
     def transform(self, df: pd.DataFrame) -> np.ndarray:
+        """Build the design matrix for this model's kind."""
         kind = self.kind
         if kind == "location_logistic":
             return numeric_location_or_full(df, LOCATION_FEATURES).to_numpy(dtype=np.float64)
@@ -253,23 +273,32 @@ class DFModel:
         raise ValueError(f"unknown kind {kind}")
 
     def predict_proba(self, df: pd.DataFrame) -> np.ndarray:
+        """Return class probabilities for a feature DataFrame."""
         X = self.transform(df)
         return self.estimator.predict_proba(X)
 
     def predict_p(self, df: pd.DataFrame) -> np.ndarray:
+        """Return the positive-class probability for each row."""
         return self.predict_proba(df)[:, 1]
 
 
 def predict_p(model, df: pd.DataFrame) -> np.ndarray:
+    """Positive-class probability, using predict_p when the model provides it."""
     if hasattr(model, "predict_p"):
         return np.asarray(model.predict_p(df), dtype=float)
     return np.asarray(model.predict_proba(df)[:, 1], dtype=float)
 
 
 def verify_supervised(sup: pd.DataFrame, cat_1965: pd.DataFrame, cat_2025: pd.DataFrame) -> dict:
+    """Check the supervised table and catalogs against the locked counts.
+
+    Returns:
+        A report whose ``ok`` field is True only when every check passes.
+    """
     checks = {}
 
     def _count(df, china="in_china_rectangle", pac="in_pacific"):
+        """Count regions from the named China and Pacific columns."""
         return {
             "all": int(len(df)),
             "china_rectangle": int(df[china].sum()),
@@ -282,6 +311,7 @@ def verify_supervised(sup: pd.DataFrame, cat_1965: pd.DataFrame, cat_2025: pd.Da
 
     # Prefer explicit flags when present.
     def counts(df):
+        """Count all, China, Pacific, overlap, and union rows from boolean flags."""
         china = df["in_china_rectangle"].astype(bool)
         pac = df["in_pacific"].astype(bool)
         ov = df["in_overlap"].astype(bool) if "in_overlap" in df.columns else (china & pac)
@@ -352,6 +382,7 @@ def verify_supervised(sup: pd.DataFrame, cat_1965: pd.DataFrame, cat_2025: pd.Da
 
 
 def score_frame(y, p, p_const, p_loc, name: str, split: str, region: str) -> dict:
+    """Score one split and region, and attach those labels to the metric row."""
     d = score_binary(y, p, p_const, p_loc, name)
     d["split"] = split
     d["region"] = region
@@ -438,6 +469,7 @@ def grouped_permutation_importance(
 
 
 def native_importance(model: DFModel) -> pd.DataFrame:
+    """Read impurity, gain, or weight importance already stored on a fitted model."""
     est = model.estimator
     names = list(model.feature_names_)
     if not names:

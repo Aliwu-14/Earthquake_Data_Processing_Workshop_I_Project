@@ -131,6 +131,7 @@ COLORS = {
 
 
 def setup_style():
+    """Set plot defaults, including a CJK font when one is installed."""
     import matplotlib.font_manager as fm
     for fp in (
         "/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc",
@@ -152,6 +153,7 @@ def setup_style():
 
 
 def fit_logit_scaled(X, y, C, class_weight=None):
+    """Fit L2 logistic regression after a standard scaler."""
     pipe = Pipeline([
         ("scaler", StandardScaler()),
         ("clf", LogisticRegression(
@@ -173,14 +175,21 @@ def fit_logit_unscaled(X, y, C, class_weight=None):
 
 
 def pick_best(rows):
+    """Choose the validation row with the lowest Brier, then the lowest log loss."""
     return sorted(rows, key=lambda r: (r["brier"], r["mean_log_loss"], str({k: v for k, v in r.items() if k != "_model"})))[0]
 
 
 def grid_to_plain(rows):
+    """Drop the fitted estimator from validation-grid rows before writing them."""
     return [{k: v for k, v in r.items() if k != "_model"} for r in rows]
 
 
 def main():
+    """Train the plate-augmented models and write tables, figures, and models.
+
+    Reads locked inputs under 09_depth_source. Writes only under 12_middeep_ml
+    and checks that the 09 directory hash is unchanged.
+    """
     setup_style()
     checksums_before = snapshot_dir(SRC09)
 
@@ -252,6 +261,7 @@ def main():
 
     # ---------- tectonic GLMs (unscaled, val-tuned C) ----------
     def tune_tectonic(name, Xtr, Xva, names, bundle):
+        """Tune one unscaled tectonic logistic model on the validation Brier score."""
         rows = []
         for C in LOGISTIC_C_GRID:
             m = fit_logit_unscaled(Xtr, ytr, C)
@@ -480,6 +490,7 @@ def main():
 
     # ---------- comparison vs 09 on official panels ----------
     def headline_row(mdf, split, region, model):
+        """Return the single metrics row for a split, region, and model."""
         sub = mdf[(mdf.split == split) & (mdf.region == region) & (mdf.model == model)]
         if len(sub) != 1:
             raise RuntimeError(f"expected 1 row for {split}/{region}/{model}, got {len(sub)}")
@@ -629,6 +640,7 @@ def main():
 
     # ---------- figures ----------
     def get_metric(split, region, model, col):
+        """Return one numeric metric for a split, region, and model."""
         return float(headline_row(metrics, split, region, model)[col])
 
     # Fig 1: metric comparison union test / holdout
@@ -891,6 +903,7 @@ def main():
 
     # ---------- official JSON ----------
     def pack_row(split, region, model):
+        """Copy the headline metric fields from one metrics row."""
         r = headline_row(metrics, split, region, model)
         keep = [
             "n", "n_middeep", "prevalence", "mean_predicted", "brier",
@@ -901,6 +914,7 @@ def main():
         return {k: (None if pd.isna(r[k]) else (bool(r[k]) if k.startswith("beats") else float(r[k]) if k not in {"n", "n_middeep"} else int(r[k]))) for k in keep}
 
     def pack_panel(split, region):
+        """Pack headline rows for every model present in one split and region."""
         out = {}
         for m in NEW_MODEL_ORDER + REF09_ORDER:
             sub = metrics[(metrics.split == split) & (metrics.region == region) & (metrics.model == m)]
@@ -910,6 +924,7 @@ def main():
 
     # Increments for official union
     def increment(split, new_m, old_m):
+        """Compare one new union model with its locked 09 counterpart."""
         a = headline_row(metrics, split, "union", new_m)
         b = headline_row(metrics, split, "union", old_m)
         return {
@@ -930,6 +945,7 @@ def main():
 
     # Pattern recovery checks on 1965-2024 and official test
     def pattern_check(split, model_col):
+        """Record observed and predicted mid/deep rates by distance bin."""
         ch = bins_df[(bins_df.split == split) & (bins_df.region == "china_rectangle")].set_index("dist_bin")
         pa = bins_df[(bins_df.split == split) & (bins_df.region == "pacific")].set_index("dist_bin")
         # rectangle peak at 200-500 among observed and predicted

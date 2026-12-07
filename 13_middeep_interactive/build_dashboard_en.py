@@ -20,6 +20,7 @@ CHINESE_HTML = HERE / "middeep_interactive_dashboard.html"
 
 
 def load_orig():
+    """Load the Chinese build script as a module without running it."""
     spec = importlib.util.spec_from_file_location("orig_build_dashboard", ORIG)
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
@@ -27,6 +28,13 @@ def load_orig():
 
 
 def build() -> dict:
+    """Write the English page from the same locked tables.
+
+    Does not replace middeep_interactive_dashboard.html.
+
+    Returns:
+        The join report plus the written file size.
+    """
     orig = load_orig()
     df, join_report = orig.load_joined()
     boundaries = orig.load_boundaries()

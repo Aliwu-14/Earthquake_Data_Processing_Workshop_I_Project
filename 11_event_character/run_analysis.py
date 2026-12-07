@@ -63,6 +63,7 @@ LABELS = {k: lab for k, lab, _ in REGION_SPECS}
 
 
 def setup_style() -> None:
+    """Set the matplotlib and seaborn defaults used by these figures."""
     plt.rcParams.update(
         {
             "font.family": ["Noto Sans CJK SC", "Noto Sans CJK JP", "DejaVu Sans"],
@@ -91,6 +92,7 @@ def setup_style() -> None:
 
 
 def json_ready(obj):
+    """Convert numpy and pandas values to objects the JSON writer can store."""
     if isinstance(obj, dict):
         return {str(k): json_ready(v) for k, v in obj.items()}
     if isinstance(obj, (list, tuple)):
@@ -110,10 +112,12 @@ def json_ready(obj):
 
 
 def write_json(path: Path, obj) -> None:
+    """Write obj as UTF-8 JSON after converting numpy and pandas values."""
     path.write_text(json.dumps(json_ready(obj), ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
 
 def flatten_boot(period: str, region: str, boot: dict) -> dict:
+    """Flatten one region's bootstrap pack into a single table row."""
     row = {"period": period, "region": region, "n": boot.get("n"), "n_boot": boot.get("n_boot"), "seed": boot.get("seed")}
     for key in ["mag_median", "depth_median", "dist_median", "middeep_rate", "b_mle"]:
         pack = boot.get(key, {})
@@ -129,6 +133,16 @@ def flatten_boot(period: str, region: str, boot: dict) -> dict:
 
 
 def build_tables(main: pd.DataFrame, hold: pd.DataFrame, verification: dict) -> dict:
+    """Compute the event-level summary tables and write them under tables/.
+
+    Args:
+        main: Locked 1965–2024 union events.
+        hold: Locked 2025–2026 union events.
+        verification: Catalog check report from the library.
+
+    Returns:
+        The in-memory tables used by the figure functions.
+    """
     TABLES.mkdir(parents=True, exist_ok=True)
     write_json(TABLES / "catalog_verification.json", verification)
 
@@ -345,6 +359,7 @@ def build_tables(main: pd.DataFrame, hold: pd.DataFrame, verification: dict) -> 
 
     # Directional consistency 2025-2026 vs 1965-2024 (inclusive point estimates)
     def direction_row(stat_key, main_a, main_b, hold_a, hold_b, higher="china"):
+        """Compare the sign of a China-minus-Pacific difference in the two periods."""
         d_main = main_a - main_b
         d_hold = hold_a - hold_b
         same = np.sign(d_main) == np.sign(d_hold) and d_main != 0 and d_hold != 0
@@ -440,11 +455,13 @@ def build_tables(main: pd.DataFrame, hold: pd.DataFrame, verification: dict) -> 
 
 
 def _errorbar_ci(ax, x, point, lo, hi, color, label=None, fmt="o"):
+    """Draw one point with an asymmetric percentile-interval error bar."""
     yerr = np.array([[point - lo], [hi - point]]) if np.isfinite(lo) and np.isfinite(hi) else None
     ax.errorbar([x], [point], yerr=yerr, fmt=fmt, color=color, capsize=4, markersize=8, label=label, zorder=3)
 
 
 def fig01_boxplots(main: pd.DataFrame) -> None:
+    """Save regional boxplots of magnitude, depth, and boundary distance."""
     order = ["china_rectangle", "pacific", "overlap", "union"]
     labels = [LABELS[k] for k in order]
     fig, axes = plt.subplots(1, 3, figsize=(12.2, 4.4))
@@ -495,6 +512,7 @@ def fig01_boxplots(main: pd.DataFrame) -> None:
 
 
 def fig02_ecdf(main: pd.DataFrame) -> None:
+    """Save empirical distribution functions of depth and boundary distance."""
     fig, axes = plt.subplots(1, 2, figsize=(10.8, 4.4))
     for key, label in [("china_rectangle", "中国矩形区"), ("pacific", "太平洋板块"), ("overlap", "交集")]:
         sub = main.loc[region_mask(main, key)]
@@ -521,6 +539,7 @@ def fig02_ecdf(main: pd.DataFrame) -> None:
 
 
 def fig03_middeep_rates(boot_store: dict) -> None:
+    """Save mid/deep rates with their bootstrap intervals."""
     fig, ax = plt.subplots(figsize=(8.6, 4.6))
     keys = ["china_rectangle", "pacific", "overlap", "union"]
     x = np.arange(len(keys))
@@ -564,6 +583,7 @@ def fig03_middeep_rates(boot_store: dict) -> None:
 
 
 def fig04_gr(main: pd.DataFrame, hold: pd.DataFrame) -> None:
+    """Save cumulative Gutenberg–Richter curves for the two periods."""
     fig, axes = plt.subplots(1, 2, figsize=(11.2, 4.8), sharey=False)
     panels = [
         (axes[0], main, "1965–2024（主时段）"),
@@ -602,6 +622,7 @@ def fig04_gr(main: pd.DataFrame, hold: pd.DataFrame) -> None:
 
 
 def fig05_b_stability(main: pd.DataFrame) -> None:
+    """Save b-value versus Mc, with Shi–Bolt standard errors."""
     fig, ax = plt.subplots(figsize=(8.2, 4.6))
     mcs = [5.5, 5.6, 5.7, 5.8, 5.9, 6.0, 6.2, 6.5]
     for key, label in [("china_rectangle", "中国矩形区"), ("pacific", "太平洋板块")]:
@@ -628,6 +649,7 @@ def fig05_b_stability(main: pd.DataFrame) -> None:
 
 
 def fig06_depth_distance(main: pd.DataFrame) -> None:
+    """Save depth against boundary distance for the regional subsets."""
     fig, axes = plt.subplots(1, 2, figsize=(11.4, 5.0), sharey=True)
     for ax, key, title in [
         (axes[0], "china_rectangle", "中国矩形区"),
@@ -669,6 +691,7 @@ def fig06_depth_distance(main: pd.DataFrame) -> None:
 
 
 def fig07_rate_by_distance(main: pd.DataFrame) -> None:
+    """Save the mid/deep rate in each boundary-distance bin."""
     fig, ax = plt.subplots(figsize=(8.8, 4.6))
     bins = [0, 25, 50, 100, 200, 500, 20000]
     labels_x = ["0-25", "25-50", "50-100", "100-200", "200-500", ">500"]
@@ -700,6 +723,7 @@ def fig07_rate_by_distance(main: pd.DataFrame) -> None:
 
 
 def _load_boundaries():
+    """Read PB2002 boundaries for the map, or return None if they are unavailable."""
     try:
         import geopandas as gpd
     except ImportError:
@@ -711,6 +735,7 @@ def _load_boundaries():
 
 
 def _plot_boundaries(ax, gdf, lw=0.4, color="#888888", alpha=0.7):
+    """Draw PB2002 boundary lines, splitting segments that cross the dateline."""
     if gdf is None:
         return
     # plot in given axes lon/lat; handle MultiLine
@@ -730,6 +755,7 @@ def _plot_boundaries(ax, gdf, lw=0.4, color="#888888", alpha=0.7):
 
 
 def fig08_maps(main: pd.DataFrame) -> None:
+    """Save the China-rectangle and Pacific event maps."""
     gdf = _load_boundaries()
     fig, axes = plt.subplots(1, 2, figsize=(12.4, 5.4))
 
@@ -825,6 +851,7 @@ def fig08_maps(main: pd.DataFrame) -> None:
 
 
 def fig09_mag_hist(main: pd.DataFrame) -> None:
+    """Save normalized magnitude histograms for the regional subsets."""
     fig, ax = plt.subplots(figsize=(8.2, 4.5))
     bins = np.arange(5.5, 9.2, 0.1)
     for key, label in [("china_rectangle", "中国矩形区"), ("pacific", "太平洋板块")]:
@@ -848,10 +875,12 @@ def fig09_mag_hist(main: pd.DataFrame) -> None:
 
 
 def build_key_numbers(main, hold, artifacts, verification) -> dict:
+    """Assemble the report numbers already computed in the tables and bootstrap."""
     boot = artifacts["bootstrap"]
     diffs = artifacts["diffs"]
 
     def get_boot(period, region, field):
+        """Return one bootstrap field, or a point-only pack when the interval is absent."""
         pack = boot[f"{period}|{region}"]
         if field in pack and isinstance(pack[field], dict):
             return pack[field]
@@ -938,6 +967,7 @@ def build_key_numbers(main, hold, artifacts, verification) -> dict:
 
 
 def main() -> None:
+    """Load the locked inputs, write tables and figures, and stop if counts fail."""
     setup_style()
     FIGURES.mkdir(parents=True, exist_ok=True)
     TABLES.mkdir(parents=True, exist_ok=True)

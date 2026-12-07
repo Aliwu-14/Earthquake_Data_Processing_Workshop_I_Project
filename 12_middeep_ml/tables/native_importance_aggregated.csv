@@ -1,0 +1,17 @@
+model,feature,importance,source
+random_forest,lat,0.1275851206088298,native
+random_forest,lon_sin,0.1838078676310177,native
+random_forest,lon_cos,0.30497243451419853,native
+random_forest,in_china_rectangle,0.005595105325846772,native
+random_forest,in_pacific,0.005747686983983995,native
+random_forest,in_overlap,0.00010523635881327183,native
+random_forest,dist_to_plate_boundary_km,0.2531225220715428,native
+random_forest,PB2002_plate (all dummies),0.11906402650576708,native_summed_plate
+xgboost,lat,0.04243108630180359,native
+xgboost,lon_sin,0.05548001080751419,native
+xgboost,lon_cos,0.07302334159612656,native
+xgboost,in_china_rectangle,0.0,native
+xgboost,in_pacific,0.02891194447875023,native
+xgboost,in_overlap,0.016778290271759033,native
+xgboost,dist_to_plate_boundary_km,0.048931021243333817,native
+xgboost,PB2002_plate (all dummies),0.7344443006440997,native_summed_plate

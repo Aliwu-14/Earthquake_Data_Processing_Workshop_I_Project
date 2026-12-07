@@ -1,0 +1,3 @@
+id,time_utc,year,latitude,longitude,depth,mag,place,in_china_rectangle,in_pacific,dist_to_plate_boundary_km
+hv19743383,1974-11-30T13:54:23.280Z,1974,19.4328333,-155.4143333,-0.669,5.51,"18 km W of Volcano, Hawaii",False,True,3527.1328058086474
+ak9996r8tfqa,1999-05-27T08:09:11.060Z,1999,59.3663,-139.0378,-3.0,5.6,"43 km ESE of Yakutat, Alaska",False,True,31.464112836103514

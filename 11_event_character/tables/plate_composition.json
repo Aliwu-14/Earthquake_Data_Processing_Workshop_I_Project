@@ -1,0 +1,93 @@
+{
+  "1965_2024|china_rectangle": {
+    "Okhotsk": 1085,
+    "Philippine Sea": 926,
+    "Eurasia": 801,
+    "Sunda": 358,
+    "Okinawa": 349,
+    "Amur": 209,
+    "Mariana": 133,
+    "India": 119,
+    "Burma": 86,
+    "Yangtze": 80,
+    "Pacific": 74
+  },
+  "1965_2024|pacific": {
+    "Pacific": 2188
+  },
+  "1965_2024|overlap": {
+    "Pacific": 74
+  },
+  "1965_2024|union": {
+    "Pacific": 2188,
+    "Okhotsk": 1085,
+    "Philippine Sea": 926,
+    "Eurasia": 801,
+    "Sunda": 358,
+    "Okinawa": 349,
+    "Amur": 209,
+    "Mariana": 133,
+    "India": 119,
+    "Burma": 86,
+    "Yangtze": 80
+  },
+  "1965_2024|china_only": {
+    "Okhotsk": 1085,
+    "Philippine Sea": 926,
+    "Eurasia": 801,
+    "Sunda": 358,
+    "Okinawa": 349,
+    "Amur": 209,
+    "Mariana": 133,
+    "India": 119,
+    "Burma": 86,
+    "Yangtze": 80
+  },
+  "1965_2024|pacific_only": {
+    "Pacific": 2114
+  },
+  "2025_2026|china_rectangle": {
+    "Okhotsk": 43,
+    "Eurasia": 29,
+    "Philippine Sea": 16,
+    "Okinawa": 15,
+    "Amur": 10,
+    "Mariana": 7,
+    "Sunda": 4,
+    "India": 2,
+    "Yangtze": 2,
+    "Pacific": 1
+  },
+  "2025_2026|pacific": {
+    "Pacific": 62
+  },
+  "2025_2026|overlap": {
+    "Pacific": 1
+  },
+  "2025_2026|union": {
+    "Pacific": 62,
+    "Okhotsk": 43,
+    "Eurasia": 29,
+    "Philippine Sea": 16,
+    "Okinawa": 15,
+    "Amur": 10,
+    "Mariana": 7,
+    "Sunda": 4,
+    "India": 2,
+    "Yangtze": 2
+  },
+  "2025_2026|china_only": {
+    "Okhotsk": 43,
+    "Eurasia": 29,
+    "Philippine Sea": 16,
+    "Okinawa": 15,
+    "Amur": 10,
+    "Mariana": 7,
+    "Sunda": 4,
+    "India": 2,
+    "Yangtze": 2
+  },
+  "2025_2026|pacific_only": {
+    "Pacific": 61
+  }
+}
